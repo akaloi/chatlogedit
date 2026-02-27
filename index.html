@@ -1,0 +1,3281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RP Studio — Roleplay Screenshot & Chatlog Editor</title>
+<style>
+/* ============================================================
+   CSS VARIABLES — RP COLOR SYSTEM (MANDATORY)
+   ============================================================ */
+:root {
+  /* RP Colors */
+  --beyaz: #ffffff;
+  --me: #c2a3da;
+  --turuncu: #eda841;
+  --mavi: #3896f3;
+  --yesil: #56d64b;
+  --kirmizi: #f00000;
+  --sari: #ffff06;
+  --gri: #939799;
+  --koyu-gri: #5a5a5b;
+  --acik-gri: #c6c4c4;
+  --radio: #ffec8b;
+  --radio-2: #a19558;
+  --dep: #ccca15;
+  --vessel: #33C1C9;
+  --to-you: #ff00bc;
+
+  /* UI Theme */
+  --bg-primary: #1a1a2e;
+  --bg-secondary: #16213e;
+  --bg-tertiary: #0f3460;
+  --bg-panel: #1e1e3a;
+  --bg-panel-header: #252550;
+  --bg-input: #12122a;
+  --bg-hover: #2a2a5a;
+  --bg-active: #3a3a7a;
+  --bg-canvas: #2d2d2d;
+  --text-primary: #e8e8f0;
+  --text-secondary: #a0a0c0;
+  --text-muted: #6a6a8a;
+  --border-color: #333366;
+  --border-light: #444480;
+  --accent: #6c63ff;
+  --accent-hover: #8a83ff;
+  --accent-glow: rgba(108,99,255,0.3);
+  --danger: #ff4757;
+  --success: #2ed573;
+  --warning: #ffa502;
+  --shadow-sm: 0 2px 4px rgba(0,0,0,0.3);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.5);
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.25s ease;
+  --font-main: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  font-family: var(--font-main);
+  font-size: 13px;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+input, select, textarea, button { font-family: inherit; font-size: inherit; color: inherit; }
+input, select, textarea {
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color var(--transition-fast);
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+button {
+  background: var(--bg-hover);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 4px 10px;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+button:hover { background: var(--bg-active); border-color: var(--border-light); }
+button.primary { background: var(--accent); border-color: var(--accent); }
+button.primary:hover { background: var(--accent-hover); }
+button.danger { background: var(--danger); border-color: var(--danger); }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-light); }
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+#app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+
+/* Top Bar */
+#topbar {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  padding: 0 12px;
+  gap: 8px;
+  flex-shrink: 0;
+  z-index: 100;
+}
+#topbar .logo {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--accent);
+  margin-right: 16px;
+  letter-spacing: -0.5px;
+}
+#topbar .logo span { color: var(--text-secondary); font-weight: 400; }
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px;
+  border-right: 1px solid var(--border-color);
+}
+.toolbar-group:last-child { border-right: none; }
+.tool-btn {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  position: relative;
+}
+.tool-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+.tool-btn.active { background: var(--accent); color: #fff; }
+.tool-btn svg { width: 18px; height: 18px; }
+.tool-btn[data-tooltip]:hover::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #111;
+  color: #fff;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  white-space: nowrap;
+  z-index: 9999;
+  margin-top: 4px;
+  pointer-events: none;
+}
+
+/* Main Area */
+#main-area {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* Left Sidebar */
+#left-sidebar {
+  width: 240px;
+  min-width: 180px;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  flex-shrink: 0;
+  transition: width var(--transition-normal);
+}
+.sidebar-resize {
+  width: 4px;
+  cursor: col-resize;
+  background: transparent;
+  position: relative;
+  flex-shrink: 0;
+}
+.sidebar-resize:hover { background: var(--accent); }
+
+/* Canvas Area */
+#canvas-area {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-canvas);
+  background-image:
+    linear-gradient(45deg, #252525 25%, transparent 25%),
+    linear-gradient(-45deg, #252525 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #252525 75%),
+    linear-gradient(-45deg, transparent 75%, #252525 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+}
+
+/* Right Sidebar */
+#right-sidebar {
+  width: 280px;
+  min-width: 220px;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* Panel Sections */
+.panel-section {
+  border-bottom: 1px solid var(--border-color);
+}
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--bg-panel-header);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+  transition: background var(--transition-fast);
+}
+.panel-header:hover { background: var(--bg-hover); }
+.panel-header .arrow {
+  transition: transform var(--transition-fast);
+  font-size: 10px;
+}
+.panel-header.collapsed .arrow { transform: rotate(-90deg); }
+.panel-body {
+  padding: 8px 12px;
+  max-height: 500px;
+  overflow-y: auto;
+  transition: max-height var(--transition-normal), padding var(--transition-normal);
+}
+.panel-body.collapsed { max-height: 0; padding: 0 12px; overflow: hidden; }
+
+/* Form rows */
+.form-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.form-row label {
+  width: 60px;
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.form-row input[type="number"] { width: 60px; }
+.form-row input[type="range"] { flex: 1; }
+.form-row input[type="text"], .form-row select { flex: 1; min-width: 0; }
+
+/* Status Bar */
+#statusbar {
+  height: 24px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-color);
+  font-size: 11px;
+  color: var(--text-muted);
+  gap: 16px;
+  flex-shrink: 0;
+}
+#statusbar .sep { width: 1px; height: 12px; background: var(--border-color); }
+
+/* ============================================================
+   COLOR PALETTE
+   ============================================================ */
+.color-palette-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+.color-swatch {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  position: relative;
+}
+.color-swatch:hover { transform: scale(1.1); z-index: 1; }
+.color-swatch.active { border-color: #fff; box-shadow: 0 0 8px var(--accent-glow); }
+.color-swatch[data-tooltip]:hover::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #111;
+  color: #fff;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  font-size: 10px;
+  white-space: nowrap;
+  z-index: 9999;
+  margin-bottom: 4px;
+}
+.active-color-display {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px;
+  background: var(--bg-input);
+  border-radius: var(--radius-sm);
+}
+.active-color-preview {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+}
+
+/* ============================================================
+   LAYER LIST
+   ============================================================ */
+.layer-list { list-style: none; }
+.layer-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  margin-bottom: 2px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--transition-fast);
+  border: 1px solid transparent;
+}
+.layer-item:hover { background: var(--bg-hover); }
+.layer-item.selected { background: var(--bg-active); border-color: var(--accent); }
+.layer-item .layer-icon { width: 16px; height: 16px; flex-shrink: 0; color: var(--text-muted); }
+.layer-item .layer-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.layer-item .layer-actions { display: flex; gap: 2px; }
+.layer-item .layer-actions button {
+  width: 20px; height: 20px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; border: none; background: transparent; color: var(--text-muted);
+}
+.layer-item .layer-actions button:hover { color: var(--text-primary); background: var(--bg-hover); }
+.layer-item.locked { opacity: 0.6; }
+.layer-item.hidden { opacity: 0.4; }
+.layer-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 3px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-input);
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.layer-thumb canvas { width: 100%; height: 100%; object-fit: contain; }
+
+/* ============================================================
+   CANVAS & OVERLAYS
+   ============================================================ */
+#canvas-wrapper {
+  position: absolute;
+  transform-origin: 0 0;
+}
+#main-canvas {
+  display: block;
+  background: #fff;
+  box-shadow: var(--shadow-lg);
+}
+.selection-box {
+  position: absolute;
+  border: 1px dashed var(--accent);
+  background: rgba(108,99,255,0.08);
+  pointer-events: none;
+}
+.transform-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: #fff;
+  border: 2px solid var(--accent);
+  border-radius: 2px;
+  cursor: pointer;
+  z-index: 50;
+}
+.snap-guide {
+  position: absolute;
+  background: var(--accent);
+  z-index: 40;
+  pointer-events: none;
+}
+.snap-guide.horizontal { height: 1px; left: 0; right: 0; }
+.snap-guide.vertical { width: 1px; top: 0; bottom: 0; }
+
+/* ============================================================
+   MODALS & DIALOGS
+   ============================================================ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+  opacity: 0;
+  visibility: hidden;
+  transition: all var(--transition-normal);
+}
+.modal-overlay.visible { opacity: 1; visibility: visible; }
+.modal {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  min-width: 400px;
+  max-width: 90vw;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  transform: scale(0.95);
+  transition: transform var(--transition-normal);
+}
+.modal-overlay.visible .modal { transform: scale(1); }
+.modal-title {
+  padding: 16px 20px;
+  font-size: 16px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+.modal-footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ============================================================
+   CHATLOG PREVIEW
+   ============================================================ */
+.chatlog-preview {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  padding: 12px;
+  background: #000;
+  border-radius: var(--radius-md);
+  max-height: 300px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.chatlog-preview .rp-stroke {
+  -webkit-text-stroke: 0.5px rgba(0,0,0,0.8);
+  text-shadow: 1px 1px 1px rgba(0,0,0,0.6);
+}
+.chatlog-preview .rp-pixelated {
+  filter: blur(4px);
+  user-select: none;
+}
+
+/* ============================================================
+   MISC UI ELEMENTS
+   ============================================================ */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 600;
+  background: var(--accent);
+  color: #fff;
+}
+.divider { height: 1px; background: var(--border-color); margin: 8px 0; }
+.tab-bar {
+  display: flex;
+  border-bottom: 1px solid var(--border-color);
+}
+.tab-btn {
+  padding: 6px 14px;
+  font-size: 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all var(--transition-fast);
+}
+.tab-btn:hover { color: var(--text-primary); background: var(--bg-hover); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* Context menu */
+.context-menu {
+  position: fixed;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  min-width: 180px;
+  z-index: 10001;
+  padding: 4px;
+  display: none;
+}
+.context-menu.visible { display: block; }
+.context-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 12px;
+  transition: background var(--transition-fast);
+}
+.context-menu-item:hover { background: var(--bg-hover); }
+.context-menu-item.disabled { opacity: 0.4; pointer-events: none; }
+.context-menu-divider { height: 1px; background: var(--border-color); margin: 4px 0; }
+.context-menu-item .shortcut { margin-left: auto; color: var(--text-muted); font-size: 11px; }
+
+/* Loading spinner */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner {
+  width: 20px; height: 20px;
+  border: 2px solid var(--border-color);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+/* Floating panel */
+.floating-panel {
+  position: absolute;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  z-index: 500;
+  min-width: 250px;
+  display: none;
+}
+.floating-panel.visible { display: flex; flex-direction: column; }
+.floating-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--bg-panel-header);
+  border-bottom: 1px solid var(--border-color);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  cursor: move;
+  font-weight: 600;
+  font-size: 12px;
+}
+.floating-panel-body { padding: 12px; overflow-y: auto; max-height: 400px; }
+
+/* Drag preview for layers */
+.layer-drag-ghost {
+  position: fixed;
+  padding: 4px 12px;
+  background: var(--accent);
+  color: #fff;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.9;
+}
+</style>
+</head>
+<body>
+<div id="app">
+<!-- ============================================================
+     TOP BAR
+     ============================================================ -->
+<div id="topbar">
+  <div class="logo">RP Studio <span>v1.0</span></div>
+
+  <div class="toolbar-group">
+    <button class="tool-btn active" data-tool="select" data-tooltip="Select (V)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/><path d="M13 13l6 6"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="move" data-tooltip="Move (M)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="hand" data-tooltip="Hand (H)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v7M10 9.5V6a2 2 0 0 0-4 0v8"/><path d="M18 11a2 2 0 0 1 4 0v5a8 8 0 0 1-8 8h-2c-2.21 0-4.21-.9-5.66-2.34L3.46 18.8a1.74 1.74 0 0 1 .14-2.32 1.68 1.68 0 0 1 2.32-.14L6 18V6"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="zoom" data-tooltip="Zoom (Z)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/><path d="M11 8v6M8 11h6"/></svg>
+    </button>
+  </div>
+
+  <div class="toolbar-group">
+    <button class="tool-btn" data-tool="text" data-tooltip="Text (T)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="shape" data-tooltip="Shape (U)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="crop" data-tooltip="Crop (C)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.13 1L6 16a2 2 0 0 0 2 2h15"/><path d="M1 6.13L16 6a2 2 0 0 1 2 2v15"/></svg>
+    </button>
+  </div>
+
+  <div class="toolbar-group">
+    <button class="tool-btn" data-tool="chatlog" data-tooltip="Chatlog Parser">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </button>
+    <button class="tool-btn" id="btn-import-image" data-tooltip="Import Image">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+    </button>
+  </div>
+
+  <div style="flex:1;"></div>
+
+  <div class="toolbar-group">
+    <button class="tool-btn" id="btn-undo" data-tooltip="Undo (Ctrl+Z)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+    </button>
+    <button class="tool-btn" id="btn-redo" data-tooltip="Redo (Ctrl+Y)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.13-9.36L23 10"/></svg>
+    </button>
+  </div>
+
+  <div class="toolbar-group">
+    <button class="tool-btn" id="btn-export" data-tooltip="Export (Ctrl+E)" style="color:var(--success);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    </button>
+  </div>
+</div>
+<!-- ============================================================
+     MAIN AREA
+     ============================================================ -->
+<div id="main-area">
+<!-- LEFT SIDEBAR — LAYERS & COLOR PALETTE -->
+<div id="left-sidebar">
+  <!-- Layers Panel -->
+  <div class="panel-section" style="flex:1; display:flex; flex-direction:column; overflow:hidden;">
+    <div class="panel-header" data-panel="layers">
+      <span>Layers</span>
+      <span class="arrow">&#9660;</span>
+    </div>
+    <div class="panel-body" id="layers-panel-body" style="flex:1; overflow-y:auto;">
+      <div style="display:flex; gap:4px; margin-bottom:8px;">
+        <button id="btn-add-layer" data-tooltip="Add Layer" style="flex:1; font-size:11px;">+ Add</button>
+        <button id="btn-dup-layer" data-tooltip="Duplicate" style="font-size:11px;">Dup</button>
+        <button id="btn-del-layer" data-tooltip="Delete" style="font-size:11px; color:var(--danger);">Del</button>
+      </div>
+      <ul class="layer-list" id="layer-list">
+        <!-- Layers rendered by JS -->
+      </ul>
+    </div>
+  </div>
+
+  <!-- Color Palette Panel -->
+  <div class="panel-section">
+    <div class="panel-header" data-panel="colors">
+      <span>RP Color Palette</span>
+      <span class="arrow">&#9660;</span>
+    </div>
+    <div class="panel-body" id="color-panel-body">
+      <div class="color-palette-grid" id="color-palette-grid">
+        <!-- Generated by JS -->
+      </div>
+      <div class="active-color-display">
+        <div class="active-color-preview" id="active-color-preview"></div>
+        <div>
+          <div id="active-color-name" style="font-size:11px; font-weight:600;">beyaz</div>
+          <div id="active-color-hex" style="font-size:10px; color:var(--text-muted);">#ffffff</div>
+        </div>
+      </div>
+      <div style="margin-top:8px; display:flex; gap:4px;">
+        <button id="btn-color-to-selection" style="flex:1; font-size:11px;">Apply to Selection</button>
+        <button id="btn-color-to-layer" style="flex:1; font-size:11px;">Apply to Layer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sidebar-resize" id="left-resize"></div>
+<!-- ============================================================
+     CANVAS AREA
+     ============================================================ -->
+<div id="canvas-area">
+  <div id="canvas-wrapper">
+    <canvas id="main-canvas" width="1280" height="720"></canvas>
+  </div>
+  <!-- Transform handles overlay -->
+  <div id="transform-overlay" style="position:absolute; inset:0; pointer-events:none;"></div>
+  <!-- Snap guides overlay -->
+  <div id="snap-overlay" style="position:absolute; inset:0; pointer-events:none;"></div>
+  <!-- Zoom indicator -->
+  <div id="zoom-indicator" style="position:absolute; bottom:12px; left:12px; background:var(--bg-panel); padding:4px 10px; border-radius:var(--radius-sm); font-size:11px; color:var(--text-secondary); border:1px solid var(--border-color);">100%</div>
+</div>
+
+<div class="sidebar-resize" id="right-resize"></div>
+<!-- ============================================================
+     RIGHT SIDEBAR — PROPERTIES
+     ============================================================ -->
+<div id="right-sidebar">
+  <!-- Transform properties -->
+  <div class="panel-section">
+    <div class="panel-header" data-panel="transform">
+      <span>Transform</span>
+      <span class="arrow">&#9660;</span>
+    </div>
+    <div class="panel-body" id="transform-panel">
+      <div class="form-row"><label>X</label><input type="number" id="prop-x" value="0"><label>Y</label><input type="number" id="prop-y" value="0"></div>
+      <div class="form-row"><label>W</label><input type="number" id="prop-w" value="0"><label>H</label><input type="number" id="prop-h" value="0"></div>
+      <div class="form-row"><label>Rotate</label><input type="number" id="prop-rotate" value="0" step="1" min="-360" max="360"><span>deg</span></div>
+      <div class="form-row"><label>Opacity</label><input type="range" id="prop-opacity" min="0" max="100" value="100"><span id="prop-opacity-val">100%</span></div>
+      <div class="form-row">
+        <button id="btn-flip-h" style="flex:1; font-size:11px;">Flip H</button>
+        <button id="btn-flip-v" style="flex:1; font-size:11px;">Flip V</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Text Properties -->
+  <div class="panel-section" id="text-props-section">
+    <div class="panel-header" data-panel="text-props">
+      <span>Text Properties</span>
+      <span class="arrow">&#9660;</span>
+    </div>
+    <div class="panel-body" id="text-props-panel">
+      <div class="form-row"><label>Font</label><select id="prop-font">
+        <option value="Arial">Arial</option>
+        <option value="Inter">Inter</option>
+        <option value="Georgia">Georgia</option>
+        <option value="Times New Roman">Times New Roman</option>
+        <option value="Courier New">Courier New</option>
+        <option value="Verdana">Verdana</option>
+        <option value="Impact">Impact</option>
+        <option value="Comic Sans MS">Comic Sans MS</option>
+        <option value="Trebuchet MS">Trebuchet MS</option>
+        <option value="Tahoma">Tahoma</option>
+      </select></div>
+      <div class="form-row"><label>Size</label><input type="number" id="prop-font-size" value="16" min="1" max="500"><span>px</span></div>
+      <div class="form-row">
+        <button id="btn-bold" style="font-weight:bold;">B</button>
+        <button id="btn-italic" style="font-style:italic;">I</button>
+        <button id="btn-underline" style="text-decoration:underline;">U</button>
+      </div>
+      <div class="form-row"><label>Text</label><textarea id="prop-text" rows="3" style="flex:1; resize:vertical; font-family:var(--font-mono); font-size:12px;"></textarea></div>
+      <div class="divider"></div>
+      <div class="form-row"><label>Stroke</label><input type="checkbox" id="prop-text-stroke"><input type="number" id="prop-stroke-width" value="1" min="0" max="10" style="width:50px;"><input type="color" id="prop-stroke-color" value="#000000" style="width:30px; padding:0; border:none;"></div>
+      <div class="form-row"><label>Glow</label><input type="checkbox" id="prop-text-glow"><input type="number" id="prop-glow-radius" value="8" min="0" max="50" style="width:50px;"><input type="color" id="prop-glow-color" value="#6c63ff" style="width:30px; padding:0; border:none;"></div>
+      <div class="form-row"><label>Shadow</label><input type="checkbox" id="prop-text-shadow"><input type="number" id="prop-shadow-blur" value="4" min="0" max="50" style="width:50px;"><input type="color" id="prop-shadow-color" value="#000000" style="width:30px; padding:0; border:none;"></div>
+      <div class="form-row"><label>BG</label><input type="checkbox" id="prop-text-bg"><input type="color" id="prop-text-bg-color" value="#000000" style="width:30px; padding:0; border:none;"><input type="range" id="prop-text-bg-opacity" min="0" max="100" value="70" style="flex:1;"></div>
+      <div class="form-row"><label>Pixelate</label><input type="checkbox" id="prop-text-pixelate"></div>
+    </div>
+  </div>
+
+  <!-- Image Properties -->
+  <div class="panel-section" id="image-props-section" style="display:none;">
+    <div class="panel-header" data-panel="image-props">
+      <span>Image Properties</span>
+      <span class="arrow">&#9660;</span>
+    </div>
+    <div class="panel-body" id="image-props-panel">
+      <div class="form-row"><label>Blend</label><select id="prop-blend-mode">
+        <option value="source-over">Normal</option>
+        <option value="multiply">Multiply</option>
+        <option value="screen">Screen</option>
+        <option value="overlay">Overlay</option>
+        <option value="darken">Darken</option>
+        <option value="lighten">Lighten</option>
+        <option value="color-dodge">Color Dodge</option>
+        <option value="color-burn">Color Burn</option>
+        <option value="hard-light">Hard Light</option>
+        <option value="soft-light">Soft Light</option>
+        <option value="difference">Difference</option>
+        <option value="exclusion">Exclusion</option>
+        <option value="hue">Hue</option>
+        <option value="saturation">Saturation</option>
+        <option value="color">Color</option>
+        <option value="luminosity">Luminosity</option>
+      </select></div>
+      <div class="form-row"><label>Mask</label><input type="checkbox" id="prop-mask-enable"></div>
+      <div id="mask-controls" style="display:none;">
+        <div class="form-row"><label>Mask X</label><input type="number" id="prop-mask-x" value="0"></div>
+        <div class="form-row"><label>Mask Y</label><input type="number" id="prop-mask-y" value="0"></div>
+        <div class="form-row"><label>Mask W</label><input type="number" id="prop-mask-w" value="100"></div>
+        <div class="form-row"><label>Mask H</label><input type="number" id="prop-mask-h" value="100"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chatlog Properties -->
+  <div class="panel-section" id="chatlog-props-section" style="display:none;">
+    <div class="panel-header" data-panel="chatlog-props">
+      <span>Chatlog Properties</span>
+      <span class="arrow">&#9660;</span>
+    </div>
+    <div class="panel-body" id="chatlog-props-panel">
+      <div class="form-row"><label>Font</label><select id="chat-font">
+        <option value="Consolas">Consolas</option>
+        <option value="Courier New">Courier New</option>
+        <option value="Arial">Arial</option>
+        <option value="Verdana">Verdana</option>
+      </select></div>
+      <div class="form-row"><label>Size</label><input type="number" id="chat-font-size" value="13" min="8" max="32"></div>
+      <div class="form-row"><label>Line H</label><input type="number" id="chat-line-height" value="1.6" min="1" max="3" step="0.1"></div>
+      <div class="form-row"><label>BG</label><input type="checkbox" id="chat-bg-toggle" checked><input type="color" id="chat-bg-color" value="#000000" style="width:30px; padding:0; border:none;"><input type="range" id="chat-bg-opacity" min="0" max="100" value="80" style="flex:1;"></div>
+      <div class="form-row"><label>Stroke</label><input type="checkbox" id="chat-stroke-toggle"></div>
+      <div class="form-row"><label>Padding</label><input type="number" id="chat-padding" value="12" min="0" max="50"></div>
+    </div>
+  </div>
+
+  <!-- Shape Properties -->
+  <div class="panel-section" id="shape-props-section" style="display:none;">
+    <div class="panel-header" data-panel="shape-props">
+      <span>Shape Properties</span>
+      <span class="arrow">&#9660;</span>
+    </div>
+    <div class="panel-body">
+      <div class="form-row"><label>Type</label><select id="shape-type">
+        <option value="rect">Rectangle</option>
+        <option value="ellipse">Ellipse</option>
+        <option value="line">Line</option>
+      </select></div>
+      <div class="form-row"><label>Fill</label><input type="color" id="shape-fill" value="#6c63ff" style="width:30px; padding:0; border:none;"><input type="range" id="shape-fill-opacity" min="0" max="100" value="100" style="flex:1;"></div>
+      <div class="form-row"><label>Border</label><input type="color" id="shape-border-color" value="#ffffff" style="width:30px; padding:0; border:none;"><input type="number" id="shape-border-width" value="0" min="0" max="20" style="width:50px;"></div>
+      <div class="form-row"><label>Radius</label><input type="number" id="shape-radius" value="0" min="0" max="500"></div>
+    </div>
+  </div>
+
+</div>
+</div> <!-- end #main-area -->
+<!-- ============================================================
+     STATUS BAR
+     ============================================================ -->
+<div id="statusbar">
+  <span id="status-tool">Select</span>
+  <span class="sep"></span>
+  <span id="status-canvas">1280 x 720</span>
+  <span class="sep"></span>
+  <span id="status-cursor">0, 0</span>
+  <span class="sep"></span>
+  <span id="status-layer">No layer</span>
+  <span style="flex:1;"></span>
+  <span id="status-zoom">100%</span>
+</div>
+</div> <!-- end #app -->
+
+<!-- ============================================================
+     CHATLOG PARSER MODAL
+     ============================================================ -->
+<div class="modal-overlay" id="chatlog-modal">
+  <div class="modal" style="min-width:700px; max-width:900px;">
+    <div class="modal-title">
+      Chatlog Parser Engine
+      <button onclick="closeChatlogModal()" style="background:transparent; border:none; font-size:18px; cursor:pointer;">&times;</button>
+    </div>
+    <div class="modal-body" style="display:flex; gap:16px;">
+      <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+        <label style="font-weight:600; font-size:12px;">Raw Chatlog Input:</label>
+        <textarea id="chatlog-input" style="flex:1; min-height:250px; font-family:var(--font-mono); font-size:12px; resize:vertical;" placeholder="Paste your chatlog here...
+
+Example:
+[14:23:05] John_Doe says: Hello everyone!
+[14:23:10] Jane_Smith says: Hey John!
+[14:23:15] * John_Doe waves.
+[14:23:20] (radio) Officer_Mike says: All units respond.
+[14:23:25] John_Doe whispers: This is secret..."></textarea>
+
+        <label style="font-weight:600; font-size:12px;">Parser Rules:</label>
+        <div style="max-height:200px; overflow-y:auto; border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:8px;" id="parser-rules-list">
+          <!-- Generated by JS -->
+        </div>
+        <div style="display:flex; gap:4px;">
+          <button id="btn-parse" class="primary" style="flex:1;">Parse & Preview</button>
+          <button id="btn-reset-rules" style="font-size:11px;">Reset Rules</button>
+        </div>
+      </div>
+      <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+        <label style="font-weight:600; font-size:12px;">Preview:</label>
+        <div class="chatlog-preview" id="chatlog-preview" style="flex:1; min-height:250px;"></div>
+        <div class="form-row">
+          <label>Name</label><input type="text" id="chatlog-name-input" placeholder="Highlight name..." style="flex:1;">
+        </div>
+        <div class="form-row">
+          <label>Max W</label><input type="number" id="chatlog-max-width" value="600" min="100" max="2000">
+        </div>
+        <button id="btn-add-chatlog-layer" class="primary">Add as Layer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     EXPORT MODAL
+     ============================================================ -->
+<div class="modal-overlay" id="export-modal">
+  <div class="modal" style="min-width:450px;">
+    <div class="modal-title">
+      Export
+      <button onclick="closeExportModal()" style="background:transparent; border:none; font-size:18px; cursor:pointer;">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row"><label style="width:100px;">Format</label><select id="export-format"><option value="png">PNG</option></select></div>
+      <div class="form-row"><label style="width:100px;">Background</label><select id="export-bg">
+        <option value="white">White</option>
+        <option value="transparent">Transparent</option>
+        <option value="canvas">As Canvas</option>
+      </select></div>
+      <div class="form-row"><label style="width:100px;">DPI Scale</label><select id="export-dpi">
+        <option value="1">1x (72 DPI)</option>
+        <option value="2">2x (144 DPI)</option>
+        <option value="3">3x (216 DPI)</option>
+        <option value="4">4x (288 DPI)</option>
+      </select></div>
+      <div class="form-row"><label style="width:100px;">Auto-Trim</label><input type="checkbox" id="export-trim" checked><span style="font-size:11px; color:var(--text-muted);">Remove transparent edges</span></div>
+      <div class="form-row"><label style="width:100px;">Scope</label><select id="export-scope">
+        <option value="all">All Layers</option>
+        <option value="selected">Selected Layer Only</option>
+      </select></div>
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeExportModal()">Cancel</button>
+      <button class="primary" id="btn-do-export">Export PNG</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     NEW CANVAS MODAL
+     ============================================================ -->
+<div class="modal-overlay" id="new-canvas-modal">
+  <div class="modal" style="min-width:350px;">
+    <div class="modal-title">
+      New Canvas
+      <button onclick="document.getElementById('new-canvas-modal').classList.remove('visible')" style="background:transparent; border:none; font-size:18px; cursor:pointer;">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row"><label style="width:60px;">Width</label><input type="number" id="new-canvas-w" value="1280" min="1" max="8000"></div>
+      <div class="form-row"><label style="width:60px;">Height</label><input type="number" id="new-canvas-h" value="720" min="1" max="8000"></div>
+      <div style="display:flex; gap:4px; margin-top:8px;">
+        <button onclick="setNewCanvasPreset(1920,1080)">1920x1080</button>
+        <button onclick="setNewCanvasPreset(1280,720)">1280x720</button>
+        <button onclick="setNewCanvasPreset(800,600)">800x600</button>
+        <button onclick="setNewCanvasPreset(1080,1920)">1080x1920</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button onclick="document.getElementById('new-canvas-modal').classList.remove('visible')">Cancel</button>
+      <button class="primary" id="btn-create-canvas">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- Context Menu -->
+<div class="context-menu" id="context-menu"></div>
+
+<!-- Hidden file input -->
+<input type="file" id="file-input" accept="image/*" style="display:none;" multiple>
+<script>
+/* ================================================================
+   RP STUDIO — CORE APPLICATION ENGINE
+   ================================================================ */
+'use strict';
+
+/* ----------------------------------------------------------------
+   RP COLOR SYSTEM
+   ---------------------------------------------------------------- */
+const RP_COLORS = [
+  { name: 'beyaz', hex: '#ffffff', css: '--beyaz' },
+  { name: 'me', hex: '#c2a3da', css: '--me' },
+  { name: 'turuncu', hex: '#eda841', css: '--turuncu' },
+  { name: 'mavi', hex: '#3896f3', css: '--mavi' },
+  { name: 'yesil', hex: '#56d64b', css: '--yesil' },
+  { name: 'kirmizi', hex: '#f00000', css: '--kirmizi' },
+  { name: 'sari', hex: '#ffff06', css: '--sari' },
+  { name: 'gri', hex: '#939799', css: '--gri' },
+  { name: 'koyu-gri', hex: '#5a5a5b', css: '--koyu-gri' },
+  { name: 'acik-gri', hex: '#c6c4c4', css: '--acik-gri' },
+  { name: 'radio', hex: '#ffec8b', css: '--radio' },
+  { name: 'radio-2', hex: '#a19558', css: '--radio-2' },
+  { name: 'dep', hex: '#ccca15', css: '--dep' },
+  { name: 'vessel', hex: '#33C1C9', css: '--vessel' },
+  { name: 'to-you', hex: '#ff00bc', css: '--to-you' }
+];
+
+/* ----------------------------------------------------------------
+   STATE
+   ---------------------------------------------------------------- */
+const State = {
+  layers: [],
+  selectedLayerId: null,
+  activeTool: 'select',
+  activeColor: RP_COLORS[0],
+  canvas: { width: 1280, height: 720 },
+  viewport: { x: 0, y: 0, zoom: 1 },
+  isDragging: false,
+  dragStart: { x: 0, y: 0 },
+  dragTarget: null,
+  isResizing: false,
+  resizeHandle: null,
+  isPanning: false,
+  panStart: { x: 0, y: 0 },
+  history: [],
+  historyIndex: -1,
+  maxHistory: 50,
+  nextLayerId: 1,
+  clipboard: null,
+  snapThreshold: 5,
+  guides: []
+};
+
+/* ----------------------------------------------------------------
+   UTILITIES
+   ---------------------------------------------------------------- */
+function uid() { return 'layer_' + (State.nextLayerId++); }
+function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+function degToRad(d) { return d * Math.PI / 180; }
+
+function hexToRgba(hex, alpha = 1) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function getTimestampFilename() {
+  const d = new Date();
+  return `rpstudio_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}${String(d.getSeconds()).padStart(2,'0')}`;
+}
+
+/* ----------------------------------------------------------------
+   LAYER FACTORY
+   ---------------------------------------------------------------- */
+function createLayer(type, props = {}) {
+  const id = uid();
+  const base = {
+    id, type,
+    name: props.name || `${type.charAt(0).toUpperCase()+type.slice(1)} ${State.nextLayerId - 1}`,
+    x: props.x || 0, y: props.y || 0,
+    width: props.width || 200, height: props.height || 100,
+    rotation: props.rotation || 0,
+    opacity: props.opacity ?? 1,
+    visible: true, locked: false,
+    flipH: false, flipV: false,
+    blendMode: 'source-over'
+  };
+
+  switch (type) {
+    case 'text':
+      return { ...base, width: props.width || 300, height: props.height || 50,
+        text: props.text || 'New Text', font: props.font || 'Arial',
+        fontSize: props.fontSize || 24, bold: false, italic: false, underline: false,
+        color: props.color || '#ffffff',
+        stroke: false, strokeWidth: 1, strokeColor: '#000000',
+        glow: false, glowRadius: 8, glowColor: '#6c63ff',
+        shadow: false, shadowBlur: 4, shadowColor: '#000000',
+        bg: false, bgColor: '#000000', bgOpacity: 0.7,
+        pixelate: false,
+        textAlign: 'left'
+      };
+    case 'image':
+      return { ...base, img: props.img || null, naturalWidth: props.naturalWidth || 0,
+        naturalHeight: props.naturalHeight || 0,
+        mask: null // { x, y, w, h } relative to image
+      };
+    case 'chatlog':
+      return { ...base, width: props.width || 600, height: props.height || 400,
+        parsedTokens: props.parsedTokens || [],
+        chatFont: props.chatFont || 'Consolas',
+        chatFontSize: props.chatFontSize || 13,
+        chatLineHeight: props.chatLineHeight || 1.6,
+        chatBg: true, chatBgColor: '#000000', chatBgOpacity: 0.8,
+        chatStroke: false, chatPadding: 12
+      };
+    case 'shape':
+      return { ...base,
+        shapeType: props.shapeType || 'rect',
+        fillColor: props.fillColor || '#6c63ff',
+        fillOpacity: props.fillOpacity ?? 1,
+        borderColor: props.borderColor || '#ffffff',
+        borderWidth: props.borderWidth || 0,
+        borderRadius: props.borderRadius || 0
+      };
+    default:
+      return base;
+  }
+}
+
+/* ----------------------------------------------------------------
+   HISTORY (UNDO/REDO)
+   ---------------------------------------------------------------- */
+function saveHistory() {
+  const snap = JSON.parse(JSON.stringify(State.layers.map(l => {
+    const copy = { ...l };
+    if (copy.type === 'image' && copy.img) {
+      copy._imgSrc = copy.img.src;
+      delete copy.img;
+    }
+    return copy;
+  })));
+  State.history = State.history.slice(0, State.historyIndex + 1);
+  State.history.push(snap);
+  if (State.history.length > State.maxHistory) State.history.shift();
+  State.historyIndex = State.history.length - 1;
+}
+
+function restoreHistory(index) {
+  if (index < 0 || index >= State.history.length) return;
+  const snap = State.history[index];
+  const restored = snap.map(l => {
+    const copy = { ...l };
+    if (copy.type === 'image' && copy._imgSrc) {
+      const img = new Image();
+      img.src = copy._imgSrc;
+      copy.img = img;
+      delete copy._imgSrc;
+    }
+    return copy;
+  });
+  State.layers = restored;
+  State.historyIndex = index;
+  if (State.selectedLayerId && !State.layers.find(l => l.id === State.selectedLayerId)) {
+    State.selectedLayerId = State.layers.length > 0 ? State.layers[State.layers.length - 1].id : null;
+  }
+  renderLayerList();
+  renderCanvas();
+  updatePropertiesPanel();
+}
+
+function undo() { if (State.historyIndex > 0) restoreHistory(State.historyIndex - 1); }
+function redo() { if (State.historyIndex < State.history.length - 1) restoreHistory(State.historyIndex + 1); }
+
+/* ----------------------------------------------------------------
+   DOM REFERENCES
+   ---------------------------------------------------------------- */
+const $ = id => document.getElementById(id);
+const canvas = $('main-canvas');
+const ctx = canvas.getContext('2d');
+const canvasArea = $('canvas-area');
+const canvasWrapper = $('canvas-wrapper');
+</script>
+<script>
+/* ================================================================
+   CANVAS RENDERING ENGINE
+   ================================================================ */
+function renderCanvas() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  for (const layer of State.layers) {
+    if (!layer.visible) continue;
+    ctx.save();
+    ctx.globalAlpha = layer.opacity;
+    ctx.globalCompositeOperation = layer.blendMode || 'source-over';
+
+    const cx = layer.x + layer.width / 2;
+    const cy = layer.y + layer.height / 2;
+    ctx.translate(cx, cy);
+    if (layer.rotation) ctx.rotate(degToRad(layer.rotation));
+    ctx.scale(layer.flipH ? -1 : 1, layer.flipV ? -1 : 1);
+    ctx.translate(-cx, -cy);
+
+    switch (layer.type) {
+      case 'image': renderImageLayer(layer); break;
+      case 'text': renderTextLayer(layer); break;
+      case 'chatlog': renderChatlogLayer(layer); break;
+      case 'shape': renderShapeLayer(layer); break;
+    }
+    ctx.restore();
+  }
+
+  // Draw selection handles
+  const sel = getSelectedLayer();
+  if (sel && State.activeTool === 'select') {
+    drawSelectionHandles(sel);
+  }
+}
+
+function renderImageLayer(layer) {
+  if (!layer.img || !layer.img.complete) return;
+  ctx.save();
+  if (layer.mask) {
+    ctx.beginPath();
+    ctx.rect(layer.x + layer.mask.x, layer.y + layer.mask.y, layer.mask.w, layer.mask.h);
+    ctx.clip();
+  }
+  ctx.drawImage(layer.img, layer.x, layer.y, layer.width, layer.height);
+  ctx.restore();
+}
+
+function renderTextLayer(layer) {
+  const style = `${layer.bold ? 'bold ' : ''}${layer.italic ? 'italic ' : ''}${layer.fontSize}px ${layer.font}`;
+  ctx.font = style;
+  ctx.textBaseline = 'top';
+
+  const lines = layer.text.split('\n');
+  const lineH = layer.fontSize * 1.3;
+  const startX = layer.x;
+  const startY = layer.y;
+
+  // Background
+  if (layer.bg) {
+    const maxW = lines.reduce((m, l) => Math.max(m, ctx.measureText(l).width), 0);
+    const totalH = lines.length * lineH;
+    ctx.fillStyle = hexToRgba(layer.bgColor, layer.bgOpacity);
+    ctx.fillRect(startX - 4, startY - 2, maxW + 8, totalH + 4);
+  }
+
+  lines.forEach((line, i) => {
+    const y = startY + i * lineH;
+
+    if (layer.pixelate) {
+      // Pixelate effect - render at low res then scale up
+      const offscreen = document.createElement('canvas');
+      const scale = 0.1;
+      const tw = ctx.measureText(line).width;
+      offscreen.width = Math.max(1, Math.ceil(tw * scale));
+      offscreen.height = Math.max(1, Math.ceil(lineH * scale));
+      const octx = offscreen.getContext('2d');
+      octx.scale(scale, scale);
+      octx.font = style;
+      octx.textBaseline = 'top';
+      octx.fillStyle = layer.color;
+      octx.fillText(line, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(offscreen, startX, y, tw, lineH);
+      ctx.imageSmoothingEnabled = true;
+      return;
+    }
+
+    // Shadow
+    if (layer.shadow) {
+      ctx.save();
+      ctx.shadowColor = layer.shadowColor;
+      ctx.shadowBlur = layer.shadowBlur;
+      ctx.shadowOffsetX = 2;
+      ctx.shadowOffsetY = 2;
+      ctx.fillStyle = layer.color;
+      ctx.fillText(line, startX, y);
+      ctx.restore();
+    }
+
+    // Glow
+    if (layer.glow) {
+      ctx.save();
+      ctx.shadowColor = layer.glowColor;
+      ctx.shadowBlur = layer.glowRadius;
+      ctx.fillStyle = layer.color;
+      ctx.fillText(line, startX, y);
+      ctx.fillText(line, startX, y);
+      ctx.restore();
+    }
+
+    // Stroke
+    if (layer.stroke) {
+      ctx.strokeStyle = layer.strokeColor;
+      ctx.lineWidth = layer.strokeWidth;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(line, startX, y);
+    }
+
+    // Fill
+    if (!layer.shadow && !layer.glow) {
+      ctx.fillStyle = layer.color;
+      ctx.fillText(line, startX, y);
+    } else if (!layer.shadow || !layer.glow) {
+      // Already drawn above, but fill again without effects for crispness
+      ctx.save();
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = layer.color;
+      ctx.fillText(line, startX, y);
+      ctx.restore();
+    }
+
+    // Underline
+    if (layer.underline) {
+      const tw = ctx.measureText(line).width;
+      ctx.strokeStyle = layer.color;
+      ctx.lineWidth = Math.max(1, layer.fontSize / 14);
+      ctx.beginPath();
+      ctx.moveTo(startX, y + lineH - 2);
+      ctx.lineTo(startX + tw, y + lineH - 2);
+      ctx.stroke();
+    }
+  });
+
+  // Update computed height
+  layer.height = lines.length * lineH;
+  layer.width = Math.max(20, lines.reduce((m, l) => Math.max(m, ctx.measureText(l).width), 0));
+}
+
+function renderChatlogLayer(layer) {
+  const tokens = layer.parsedTokens;
+  if (!tokens || tokens.length === 0) return;
+
+  const pad = layer.chatPadding || 12;
+  const fontSize = layer.chatFontSize || 13;
+  const lineH = fontSize * (layer.chatLineHeight || 1.6);
+  const font = `${fontSize}px ${layer.chatFont || 'Consolas'}`;
+  ctx.font = font;
+
+  // Calculate total height
+  let totalH = pad * 2;
+  let currentLineW = 0;
+  const maxW = layer.width - pad * 2;
+  let lineCount = 1;
+
+  for (const token of tokens) {
+    if (token.type === 'newline') {
+      lineCount++;
+      currentLineW = 0;
+      continue;
+    }
+    const tw = ctx.measureText(token.text).width;
+    if (currentLineW + tw > maxW && currentLineW > 0) {
+      lineCount++;
+      currentLineW = tw;
+    } else {
+      currentLineW += tw;
+    }
+  }
+  totalH += lineCount * lineH;
+  layer.height = totalH;
+
+  // Background
+  if (layer.chatBg) {
+    ctx.fillStyle = hexToRgba(layer.chatBgColor, layer.chatBgOpacity);
+    const r = 6;
+    const x = layer.x, y = layer.y, w = layer.width, h = layer.height;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.fill();
+  }
+
+  // Render tokens
+  let drawX = layer.x + pad;
+  let drawY = layer.y + pad;
+  ctx.textBaseline = 'top';
+
+  for (const token of tokens) {
+    if (token.type === 'newline') {
+      drawX = layer.x + pad;
+      drawY += lineH;
+      continue;
+    }
+
+    ctx.font = token.bold ? `bold ${font}` : (token.italic ? `italic ${font}` : font);
+    const tw = ctx.measureText(token.text).width;
+
+    // Word wrap
+    if (drawX + tw > layer.x + layer.width - pad && drawX > layer.x + pad) {
+      drawX = layer.x + pad;
+      drawY += lineH;
+    }
+
+    // Stroke effect
+    if (layer.chatStroke || token.stroke) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+      ctx.lineWidth = 0.5;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(token.text, drawX, drawY);
+    }
+
+    // Pixelate
+    if (token.pixelate) {
+      const offscreen = document.createElement('canvas');
+      const scale = 0.08;
+      offscreen.width = Math.max(1, Math.ceil(tw * scale));
+      offscreen.height = Math.max(1, Math.ceil(lineH * scale));
+      const octx = offscreen.getContext('2d');
+      octx.scale(scale, scale);
+      octx.font = ctx.font;
+      octx.textBaseline = 'top';
+      octx.fillStyle = token.color || '#ffffff';
+      octx.fillText(token.text, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(offscreen, drawX, drawY, tw, lineH);
+      ctx.imageSmoothingEnabled = true;
+    } else {
+      ctx.fillStyle = token.color || '#ffffff';
+      ctx.fillText(token.text, drawX, drawY);
+    }
+
+    drawX += tw;
+  }
+}
+
+function renderShapeLayer(layer) {
+  ctx.beginPath();
+  const r = layer.borderRadius || 0;
+
+  switch (layer.shapeType) {
+    case 'rect':
+      if (r > 0) {
+        const rr = Math.min(r, layer.width / 2, layer.height / 2);
+        ctx.moveTo(layer.x + rr, layer.y);
+        ctx.lineTo(layer.x + layer.width - rr, layer.y);
+        ctx.quadraticCurveTo(layer.x + layer.width, layer.y, layer.x + layer.width, layer.y + rr);
+        ctx.lineTo(layer.x + layer.width, layer.y + layer.height - rr);
+        ctx.quadraticCurveTo(layer.x + layer.width, layer.y + layer.height, layer.x + layer.width - rr, layer.y + layer.height);
+        ctx.lineTo(layer.x + rr, layer.y + layer.height);
+        ctx.quadraticCurveTo(layer.x, layer.y + layer.height, layer.x, layer.y + layer.height - rr);
+        ctx.lineTo(layer.x, layer.y + rr);
+        ctx.quadraticCurveTo(layer.x, layer.y, layer.x + rr, layer.y);
+      } else {
+        ctx.rect(layer.x, layer.y, layer.width, layer.height);
+      }
+      break;
+    case 'ellipse':
+      ctx.ellipse(layer.x + layer.width/2, layer.y + layer.height/2, layer.width/2, layer.height/2, 0, 0, Math.PI*2);
+      break;
+    case 'line':
+      ctx.moveTo(layer.x, layer.y);
+      ctx.lineTo(layer.x + layer.width, layer.y + layer.height);
+      break;
+  }
+
+  if (layer.shapeType !== 'line') {
+    ctx.fillStyle = hexToRgba(layer.fillColor, layer.fillOpacity);
+    ctx.fill();
+  }
+
+  if (layer.borderWidth > 0) {
+    ctx.strokeStyle = layer.borderColor;
+    ctx.lineWidth = layer.borderWidth;
+    ctx.stroke();
+  }
+}
+
+/* ----------------------------------------------------------------
+   SELECTION HANDLES
+   ---------------------------------------------------------------- */
+function drawSelectionHandles(layer) {
+  ctx.save();
+  ctx.strokeStyle = '#6c63ff';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4, 4]);
+  ctx.strokeRect(layer.x - 1, layer.y - 1, layer.width + 2, layer.height + 2);
+  ctx.setLineDash([]);
+
+  // Corner handles
+  const handles = getHandlePositions(layer);
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#6c63ff';
+  ctx.lineWidth = 2;
+  for (const h of handles) {
+    ctx.fillRect(h.x - 4, h.y - 4, 8, 8);
+    ctx.strokeRect(h.x - 4, h.y - 4, 8, 8);
+  }
+  ctx.restore();
+}
+
+function getHandlePositions(layer) {
+  return [
+    { id: 'tl', x: layer.x, y: layer.y },
+    { id: 'tr', x: layer.x + layer.width, y: layer.y },
+    { id: 'bl', x: layer.x, y: layer.y + layer.height },
+    { id: 'br', x: layer.x + layer.width, y: layer.y + layer.height },
+    { id: 'tm', x: layer.x + layer.width/2, y: layer.y },
+    { id: 'bm', x: layer.x + layer.width/2, y: layer.y + layer.height },
+    { id: 'ml', x: layer.x, y: layer.y + layer.height/2 },
+    { id: 'mr', x: layer.x + layer.width, y: layer.y + layer.height/2 }
+  ];
+}
+
+function hitTestHandle(layer, mx, my) {
+  const handles = getHandlePositions(layer);
+  for (const h of handles) {
+    if (Math.abs(mx - h.x) < 6 && Math.abs(my - h.y) < 6) return h.id;
+  }
+  return null;
+}
+
+function hitTestLayer(mx, my) {
+  for (let i = State.layers.length - 1; i >= 0; i--) {
+    const l = State.layers[i];
+    if (!l.visible || l.locked) continue;
+    if (mx >= l.x && mx <= l.x + l.width && my >= l.y && my <= l.y + l.height) {
+      return l;
+    }
+  }
+  return null;
+}
+
+function getSelectedLayer() {
+  return State.layers.find(l => l.id === State.selectedLayerId) || null;
+}
+</script>
+<script>
+/* ================================================================
+   CHATLOG PARSER ENGINE (RULE-BASED)
+   ================================================================ */
+
+const ParserRules = {
+  rules: [],
+
+  getDefaults() {
+    return [
+      {
+        id: 'timestamp_removal',
+        name: 'Remove Timestamps',
+        enabled: true,
+        type: 'replace',
+        pattern: '\\[\\d{1,2}:\\d{2}(:\\d{2})?\\]\\s*',
+        replacement: '',
+        flags: 'g'
+      },
+      {
+        id: 'skip_ooc',
+        name: 'Skip OOC Lines',
+        enabled: false,
+        type: 'skip_line',
+        pattern: '^\\(\\(.*\\)\\)$',
+        flags: ''
+      },
+      {
+        id: 'action_format',
+        name: 'Action Format (* text)',
+        enabled: true,
+        type: 'line_color',
+        pattern: '^\\*\\s*(.+?)\\s*$',
+        color: '--me',
+        italic: true,
+        flags: ''
+      },
+      {
+        id: 'radio_format',
+        name: 'Radio Messages',
+        enabled: true,
+        type: 'line_color',
+        pattern: '^\\(radio\\)\\s*(.*)$',
+        color: '--radio',
+        italic: false,
+        flags: 'i'
+      },
+      {
+        id: 'whisper_format',
+        name: 'Whisper Messages',
+        enabled: true,
+        type: 'line_color',
+        pattern: '(.+?)\\s+whispers:\\s*(.*)',
+        color: '--sari',
+        italic: true,
+        flags: 'i'
+      },
+      {
+        id: 'megaphone_format',
+        name: 'Megaphone Messages',
+        enabled: true,
+        type: 'line_color',
+        pattern: '^\\[Megaphone\\]\\s*(.*)',
+        color: '--turuncu',
+        italic: false,
+        flags: 'i'
+      },
+      {
+        id: 'dep_format',
+        name: 'Department Radio',
+        enabled: true,
+        type: 'line_color',
+        pattern: '^\\(dep\\)\\s*(.*)',
+        color: '--dep',
+        italic: false,
+        flags: 'i'
+      },
+      {
+        id: 'says_format',
+        name: 'Says Format',
+        enabled: true,
+        type: 'token_split',
+        pattern: '(.+?)\\s+says:\\s*(.*)',
+        nameColor: '--beyaz',
+        textColor: '--beyaz',
+        flags: 'i'
+      },
+      {
+        id: 'shouts_format',
+        name: 'Shouts Format',
+        enabled: true,
+        type: 'token_split',
+        pattern: '(.+?)\\s+shouts:\\s*(.*)',
+        nameColor: '--beyaz',
+        textColor: '--beyaz',
+        flags: 'i'
+      },
+      {
+        id: 'name_highlight',
+        name: 'Highlight Name',
+        enabled: true,
+        type: 'name_highlight',
+        targetName: '',
+        color: '--to-you',
+        flags: 'i'
+      },
+      {
+        id: 'censor_pixelate',
+        name: 'Pixelate Censor',
+        enabled: false,
+        type: 'pixelate',
+        pattern: '',
+        flags: 'gi'
+      }
+    ];
+  },
+
+  init() {
+    this.rules = this.getDefaults();
+    this.renderRuleList();
+  },
+
+  renderRuleList() {
+    const container = $('parser-rules-list');
+    if (!container) return;
+    container.innerHTML = this.rules.map((rule, i) => `
+      <div style="display:flex; align-items:center; gap:6px; padding:4px; margin-bottom:2px; background:var(--bg-input); border-radius:var(--radius-sm);">
+        <input type="checkbox" ${rule.enabled ? 'checked' : ''} onchange="ParserRules.rules[${i}].enabled=this.checked;" style="flex-shrink:0;">
+        <span style="flex:1; font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${rule.name}</span>
+        <span style="font-size:9px; color:var(--text-muted); padding:1px 4px; background:var(--bg-hover); border-radius:2px;">${rule.type}</span>
+      </div>
+    `).join('');
+  },
+
+  parse(rawText, highlightName = '') {
+    let lines = rawText.split('\n');
+    const allTokens = [];
+
+    for (let li = 0; li < lines.length; li++) {
+      let line = lines[li];
+      if (!line.trim()) {
+        allTokens.push({ type: 'newline' });
+        continue;
+      }
+
+      let skipLine = false;
+      let lineTokens = null;
+
+      for (const rule of this.rules) {
+        if (!rule.enabled) continue;
+
+        switch (rule.type) {
+          case 'replace': {
+            try {
+              const re = new RegExp(rule.pattern, rule.flags || 'g');
+              line = line.replace(re, rule.replacement || '');
+            } catch(e) {}
+            break;
+          }
+          case 'skip_line': {
+            try {
+              const re = new RegExp(rule.pattern, rule.flags);
+              if (re.test(line)) skipLine = true;
+            } catch(e) {}
+            break;
+          }
+          case 'line_color': {
+            if (lineTokens) break; // Already matched
+            try {
+              const re = new RegExp(rule.pattern, rule.flags);
+              const m = line.match(re);
+              if (m) {
+                const rpColor = rule.color.startsWith('--') ?
+                  (RP_COLORS.find(c => c.css === rule.color)?.hex || rule.color) : rule.color;
+                const text = m[1] || line;
+                lineTokens = [{ type: 'text', text: text, color: rpColor, italic: rule.italic || false, bold: false }];
+              }
+            } catch(e) {}
+            break;
+          }
+          case 'token_split': {
+            if (lineTokens) break;
+            try {
+              const re = new RegExp(rule.pattern, rule.flags);
+              const m = line.match(re);
+              if (m && m[1] && m[2] !== undefined) {
+                const nameColor = rule.nameColor.startsWith('--') ?
+                  (RP_COLORS.find(c => c.css === rule.nameColor)?.hex || '#ffffff') : rule.nameColor;
+                const textColor = rule.textColor.startsWith('--') ?
+                  (RP_COLORS.find(c => c.css === rule.textColor)?.hex || '#ffffff') : rule.textColor;
+                lineTokens = [
+                  { type: 'text', text: m[1] + ' says: ', color: nameColor, bold: true },
+                  { type: 'text', text: m[2], color: textColor }
+                ];
+              }
+            } catch(e) {}
+            break;
+          }
+        }
+      }
+
+      if (skipLine) continue;
+
+      if (!lineTokens) {
+        lineTokens = [{ type: 'text', text: line, color: '#ffffff' }];
+      }
+
+      // Apply name highlight
+      const nameRule = this.rules.find(r => r.type === 'name_highlight' && r.enabled);
+      const nameToHighlight = highlightName || (nameRule ? nameRule.targetName : '');
+      if (nameToHighlight) {
+        lineTokens = this.applyNameHighlight(lineTokens, nameToHighlight, nameRule);
+      }
+
+      // Apply pixelate rule
+      const pixRule = this.rules.find(r => r.type === 'pixelate' && r.enabled && r.pattern);
+      if (pixRule) {
+        lineTokens = this.applyPixelate(lineTokens, pixRule);
+      }
+
+      for (const t of lineTokens) allTokens.push(t);
+      allTokens.push({ type: 'newline' });
+    }
+
+    return allTokens;
+  },
+
+  applyNameHighlight(tokens, name, rule) {
+    if (!name) return tokens;
+    const result = [];
+    const color = rule && rule.color ? (rule.color.startsWith('--') ?
+      (RP_COLORS.find(c => c.css === rule.color)?.hex || '#ff00bc') : rule.color) : '#ff00bc';
+
+    for (const token of tokens) {
+      if (token.type !== 'text') { result.push(token); continue; }
+      const idx = token.text.toLowerCase().indexOf(name.toLowerCase());
+      if (idx === -1) { result.push(token); continue; }
+
+      if (idx > 0) result.push({ ...token, text: token.text.slice(0, idx) });
+      result.push({ ...token, text: token.text.slice(idx, idx + name.length), color, bold: true });
+      if (idx + name.length < token.text.length) result.push({ ...token, text: token.text.slice(idx + name.length) });
+    }
+    return result;
+  },
+
+  applyPixelate(tokens, rule) {
+    if (!rule.pattern) return tokens;
+    try {
+      const re = new RegExp(rule.pattern, rule.flags || 'gi');
+      const result = [];
+      for (const token of tokens) {
+        if (token.type !== 'text') { result.push(token); continue; }
+        let lastIdx = 0;
+        let m;
+        const text = token.text;
+        re.lastIndex = 0;
+        while ((m = re.exec(text)) !== null) {
+          if (m.index > lastIdx) result.push({ ...token, text: text.slice(lastIdx, m.index) });
+          result.push({ ...token, text: m[0], pixelate: true });
+          lastIdx = re.lastIndex;
+          if (!rule.flags.includes('g')) break;
+        }
+        if (lastIdx < text.length) result.push({ ...token, text: text.slice(lastIdx) });
+      }
+      return result;
+    } catch(e) { return tokens; }
+  }
+};
+
+/* ----------------------------------------------------------------
+   CHATLOG MODAL
+   ---------------------------------------------------------------- */
+function openChatlogModal() {
+  $('chatlog-modal').classList.add('visible');
+  ParserRules.renderRuleList();
+}
+function closeChatlogModal() {
+  $('chatlog-modal').classList.remove('visible');
+}
+
+function parseChatlogPreview() {
+  const raw = $('chatlog-input').value;
+  const name = $('chatlog-name-input').value;
+  const tokens = ParserRules.parse(raw, name);
+
+  // Render HTML preview
+  const preview = $('chatlog-preview');
+  preview.innerHTML = '';
+  for (const token of tokens) {
+    if (token.type === 'newline') {
+      preview.appendChild(document.createElement('br'));
+      continue;
+    }
+    const span = document.createElement('span');
+    span.textContent = token.text;
+    span.style.color = token.color || '#ffffff';
+    if (token.bold) span.style.fontWeight = 'bold';
+    if (token.italic) span.style.fontStyle = 'italic';
+    if (token.pixelate) span.classList.add('rp-pixelated');
+    preview.appendChild(span);
+  }
+}
+
+function addChatlogAsLayer() {
+  const raw = $('chatlog-input').value;
+  if (!raw.trim()) return;
+  const name = $('chatlog-name-input').value;
+  const maxW = parseInt($('chatlog-max-width').value) || 600;
+  const tokens = ParserRules.parse(raw, name);
+
+  const layer = createLayer('chatlog', {
+    name: 'Chatlog',
+    x: 50, y: 50,
+    width: maxW,
+    parsedTokens: tokens,
+    chatFont: $('chat-font')?.value || 'Consolas',
+    chatFontSize: parseInt($('chat-font-size')?.value) || 13,
+    chatLineHeight: parseFloat($('chat-line-height')?.value) || 1.6,
+    chatBg: $('chat-bg-toggle')?.checked ?? true,
+    chatBgColor: $('chat-bg-color')?.value || '#000000',
+    chatBgOpacity: ($('chat-bg-opacity')?.value || 80) / 100,
+    chatStroke: $('chat-stroke-toggle')?.checked || false,
+    chatPadding: parseInt($('chat-padding')?.value) || 12
+  });
+
+  saveHistory();
+  State.layers.push(layer);
+  State.selectedLayerId = layer.id;
+  closeChatlogModal();
+  renderLayerList();
+  renderCanvas();
+  updatePropertiesPanel();
+  saveHistory();
+}
+</script>
+<script>
+/* ================================================================
+   LAYER LIST UI
+   ================================================================ */
+function renderLayerList() {
+  const list = $('layer-list');
+  if (!list) return;
+
+  list.innerHTML = '';
+  // Render in reverse (top layer first in list)
+  for (let i = State.layers.length - 1; i >= 0; i--) {
+    const layer = State.layers[i];
+    const li = document.createElement('li');
+    li.className = 'layer-item' +
+      (layer.id === State.selectedLayerId ? ' selected' : '') +
+      (layer.locked ? ' locked' : '') +
+      (layer.visible ? '' : ' hidden');
+    li.dataset.layerId = layer.id;
+    li.draggable = true;
+
+    const iconMap = {
+      image: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>',
+      text: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>',
+      chatlog: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+      shape: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>'
+    };
+
+    li.innerHTML = `
+      <span class="layer-icon">${iconMap[layer.type] || ''}</span>
+      <span class="layer-name" ondblclick="renameLayer('${layer.id}', this)">${escHtml(layer.name)}</span>
+      <span class="layer-actions">
+        <button onclick="toggleLayerVisibility('${layer.id}'); event.stopPropagation();" title="${layer.visible ? 'Hide' : 'Show'}">${layer.visible ? '&#128065;' : '&#9711;'}</button>
+        <button onclick="toggleLayerLock('${layer.id}'); event.stopPropagation();" title="${layer.locked ? 'Unlock' : 'Lock'}">${layer.locked ? '&#128274;' : '&#128275;'}</button>
+      </span>
+    `;
+
+    li.addEventListener('click', () => {
+      State.selectedLayerId = layer.id;
+      renderLayerList();
+      renderCanvas();
+      updatePropertiesPanel();
+    });
+
+    // Drag reorder
+    li.addEventListener('dragstart', (e) => {
+      e.dataTransfer.setData('text/plain', layer.id);
+      e.dataTransfer.effectAllowed = 'move';
+      li.style.opacity = '0.5';
+    });
+    li.addEventListener('dragend', () => { li.style.opacity = '1'; });
+    li.addEventListener('dragover', (e) => { e.preventDefault(); li.style.borderTop = '2px solid var(--accent)'; });
+    li.addEventListener('dragleave', () => { li.style.borderTop = ''; });
+    li.addEventListener('drop', (e) => {
+      e.preventDefault();
+      li.style.borderTop = '';
+      const draggedId = e.dataTransfer.getData('text/plain');
+      reorderLayer(draggedId, layer.id);
+    });
+
+    list.appendChild(li);
+  }
+
+  // Update status
+  const sel = getSelectedLayer();
+  $('status-layer').textContent = sel ? sel.name : 'No layer';
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function renameLayer(id, el) {
+  const layer = State.layers.find(l => l.id === id);
+  if (!layer) return;
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = layer.name;
+  input.style.cssText = 'width:100%; font-size:12px; padding:1px 4px;';
+  el.replaceWith(input);
+  input.focus();
+  input.select();
+  const finish = () => {
+    layer.name = input.value || layer.name;
+    renderLayerList();
+  };
+  input.addEventListener('blur', finish);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') finish(); });
+}
+
+function toggleLayerVisibility(id) {
+  const layer = State.layers.find(l => l.id === id);
+  if (layer) { layer.visible = !layer.visible; renderLayerList(); renderCanvas(); }
+}
+
+function toggleLayerLock(id) {
+  const layer = State.layers.find(l => l.id === id);
+  if (layer) { layer.locked = !layer.locked; renderLayerList(); }
+}
+
+function reorderLayer(draggedId, targetId) {
+  const fromIdx = State.layers.findIndex(l => l.id === draggedId);
+  const toIdx = State.layers.findIndex(l => l.id === targetId);
+  if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+  saveHistory();
+  const [removed] = State.layers.splice(fromIdx, 1);
+  State.layers.splice(toIdx, 0, removed);
+  renderLayerList();
+  renderCanvas();
+  saveHistory();
+}
+
+function deleteSelectedLayer() {
+  if (!State.selectedLayerId) return;
+  saveHistory();
+  State.layers = State.layers.filter(l => l.id !== State.selectedLayerId);
+  State.selectedLayerId = State.layers.length > 0 ? State.layers[State.layers.length - 1].id : null;
+  renderLayerList();
+  renderCanvas();
+  updatePropertiesPanel();
+  saveHistory();
+}
+
+function duplicateSelectedLayer() {
+  const sel = getSelectedLayer();
+  if (!sel) return;
+  saveHistory();
+  const dup = { ...JSON.parse(JSON.stringify(sel)), id: uid(), name: sel.name + ' copy' };
+  if (sel.type === 'image' && sel.img) {
+    dup.img = sel.img; // Share image reference
+  }
+  dup.x += 20;
+  dup.y += 20;
+  State.layers.push(dup);
+  State.selectedLayerId = dup.id;
+  renderLayerList();
+  renderCanvas();
+  updatePropertiesPanel();
+  saveHistory();
+}
+
+/* ================================================================
+   PROPERTIES PANEL
+   ================================================================ */
+function updatePropertiesPanel() {
+  const sel = getSelectedLayer();
+
+  // Show/hide property sections
+  $('text-props-section').style.display = sel && sel.type === 'text' ? '' : 'none';
+  $('image-props-section').style.display = sel && sel.type === 'image' ? '' : 'none';
+  $('chatlog-props-section').style.display = sel && sel.type === 'chatlog' ? '' : 'none';
+  $('shape-props-section').style.display = sel && sel.type === 'shape' ? '' : 'none';
+
+  if (!sel) return;
+
+  // Transform
+  $('prop-x').value = Math.round(sel.x);
+  $('prop-y').value = Math.round(sel.y);
+  $('prop-w').value = Math.round(sel.width);
+  $('prop-h').value = Math.round(sel.height);
+  $('prop-rotate').value = sel.rotation || 0;
+  $('prop-opacity').value = Math.round(sel.opacity * 100);
+  $('prop-opacity-val').textContent = Math.round(sel.opacity * 100) + '%';
+
+  // Text props
+  if (sel.type === 'text') {
+    $('prop-font').value = sel.font;
+    $('prop-font-size').value = sel.fontSize;
+    $('prop-text').value = sel.text;
+    $('prop-text-stroke').checked = sel.stroke;
+    $('prop-stroke-width').value = sel.strokeWidth;
+    $('prop-stroke-color').value = sel.strokeColor;
+    $('prop-text-glow').checked = sel.glow;
+    $('prop-glow-radius').value = sel.glowRadius;
+    $('prop-glow-color').value = sel.glowColor;
+    $('prop-text-shadow').checked = sel.shadow;
+    $('prop-shadow-blur').value = sel.shadowBlur;
+    $('prop-shadow-color').value = sel.shadowColor;
+    $('prop-text-bg').checked = sel.bg;
+    $('prop-text-bg-color').value = sel.bgColor;
+    $('prop-text-bg-opacity').value = Math.round(sel.bgOpacity * 100);
+    $('prop-text-pixelate').checked = sel.pixelate;
+    $('btn-bold').style.background = sel.bold ? 'var(--accent)' : '';
+    $('btn-italic').style.background = sel.italic ? 'var(--accent)' : '';
+    $('btn-underline').style.background = sel.underline ? 'var(--accent)' : '';
+  }
+
+  // Image props
+  if (sel.type === 'image') {
+    $('prop-blend-mode').value = sel.blendMode;
+    $('prop-mask-enable').checked = !!sel.mask;
+    $('mask-controls').style.display = sel.mask ? '' : 'none';
+    if (sel.mask) {
+      $('prop-mask-x').value = sel.mask.x;
+      $('prop-mask-y').value = sel.mask.y;
+      $('prop-mask-w').value = sel.mask.w;
+      $('prop-mask-h').value = sel.mask.h;
+    }
+  }
+
+  // Chatlog props
+  if (sel.type === 'chatlog') {
+    $('chat-font').value = sel.chatFont;
+    $('chat-font-size').value = sel.chatFontSize;
+    $('chat-line-height').value = sel.chatLineHeight;
+    $('chat-bg-toggle').checked = sel.chatBg;
+    $('chat-bg-color').value = sel.chatBgColor;
+    $('chat-bg-opacity').value = Math.round(sel.chatBgOpacity * 100);
+    $('chat-stroke-toggle').checked = sel.chatStroke;
+    $('chat-padding').value = sel.chatPadding;
+  }
+
+  // Shape props
+  if (sel.type === 'shape') {
+    $('shape-type').value = sel.shapeType;
+    $('shape-fill').value = sel.fillColor;
+    $('shape-fill-opacity').value = Math.round(sel.fillOpacity * 100);
+    $('shape-border-color').value = sel.borderColor;
+    $('shape-border-width').value = sel.borderWidth;
+    $('shape-radius').value = sel.borderRadius;
+  }
+}
+
+function bindPropertyInputs() {
+  // Transform
+  const transformInputs = ['prop-x', 'prop-y', 'prop-w', 'prop-h', 'prop-rotate'];
+  const transformKeys = ['x', 'y', 'width', 'height', 'rotation'];
+  transformInputs.forEach((id, i) => {
+    $(id).addEventListener('change', () => {
+      const sel = getSelectedLayer();
+      if (!sel) return;
+      saveHistory();
+      sel[transformKeys[i]] = parseFloat($(id).value) || 0;
+      renderCanvas();
+      saveHistory();
+    });
+  });
+
+  $('prop-opacity').addEventListener('input', () => {
+    const sel = getSelectedLayer();
+    if (!sel) return;
+    sel.opacity = parseInt($('prop-opacity').value) / 100;
+    $('prop-opacity-val').textContent = $('prop-opacity').value + '%';
+    renderCanvas();
+  });
+  $('prop-opacity').addEventListener('change', () => { saveHistory(); });
+
+  // Flip buttons
+  $('btn-flip-h').addEventListener('click', () => {
+    const sel = getSelectedLayer();
+    if (sel) { saveHistory(); sel.flipH = !sel.flipH; renderCanvas(); saveHistory(); }
+  });
+  $('btn-flip-v').addEventListener('click', () => {
+    const sel = getSelectedLayer();
+    if (sel) { saveHistory(); sel.flipV = !sel.flipV; renderCanvas(); saveHistory(); }
+  });
+
+  // Text props
+  const textChangeHandler = () => {
+    const sel = getSelectedLayer();
+    if (!sel || sel.type !== 'text') return;
+    sel.font = $('prop-font').value;
+    sel.fontSize = parseInt($('prop-font-size').value) || 16;
+    sel.text = $('prop-text').value;
+    sel.stroke = $('prop-text-stroke').checked;
+    sel.strokeWidth = parseFloat($('prop-stroke-width').value) || 1;
+    sel.strokeColor = $('prop-stroke-color').value;
+    sel.glow = $('prop-text-glow').checked;
+    sel.glowRadius = parseInt($('prop-glow-radius').value) || 8;
+    sel.glowColor = $('prop-glow-color').value;
+    sel.shadow = $('prop-text-shadow').checked;
+    sel.shadowBlur = parseInt($('prop-shadow-blur').value) || 4;
+    sel.shadowColor = $('prop-shadow-color').value;
+    sel.bg = $('prop-text-bg').checked;
+    sel.bgColor = $('prop-text-bg-color').value;
+    sel.bgOpacity = parseInt($('prop-text-bg-opacity').value) / 100;
+    sel.pixelate = $('prop-text-pixelate').checked;
+    renderCanvas();
+  };
+
+  ['prop-font', 'prop-font-size', 'prop-text', 'prop-text-stroke', 'prop-stroke-width',
+   'prop-stroke-color', 'prop-text-glow', 'prop-glow-radius', 'prop-glow-color',
+   'prop-text-shadow', 'prop-shadow-blur', 'prop-shadow-color', 'prop-text-bg',
+   'prop-text-bg-color', 'prop-text-bg-opacity', 'prop-text-pixelate'].forEach(id => {
+    $(id).addEventListener('input', textChangeHandler);
+    $(id).addEventListener('change', () => { saveHistory(); textChangeHandler(); });
+  });
+
+  $('btn-bold').addEventListener('click', () => {
+    const sel = getSelectedLayer();
+    if (sel && sel.type === 'text') { saveHistory(); sel.bold = !sel.bold; updatePropertiesPanel(); renderCanvas(); saveHistory(); }
+  });
+  $('btn-italic').addEventListener('click', () => {
+    const sel = getSelectedLayer();
+    if (sel && sel.type === 'text') { saveHistory(); sel.italic = !sel.italic; updatePropertiesPanel(); renderCanvas(); saveHistory(); }
+  });
+  $('btn-underline').addEventListener('click', () => {
+    const sel = getSelectedLayer();
+    if (sel && sel.type === 'text') { saveHistory(); sel.underline = !sel.underline; updatePropertiesPanel(); renderCanvas(); saveHistory(); }
+  });
+
+  // Image props
+  $('prop-blend-mode').addEventListener('change', () => {
+    const sel = getSelectedLayer();
+    if (sel) { saveHistory(); sel.blendMode = $('prop-blend-mode').value; renderCanvas(); saveHistory(); }
+  });
+  $('prop-mask-enable').addEventListener('change', () => {
+    const sel = getSelectedLayer();
+    if (sel && sel.type === 'image') {
+      saveHistory();
+      sel.mask = $('prop-mask-enable').checked ? { x: 0, y: 0, w: sel.width, h: sel.height } : null;
+      updatePropertiesPanel();
+      renderCanvas();
+      saveHistory();
+    }
+  });
+  ['prop-mask-x','prop-mask-y','prop-mask-w','prop-mask-h'].forEach(id => {
+    $(id).addEventListener('change', () => {
+      const sel = getSelectedLayer();
+      if (sel && sel.mask) {
+        saveHistory();
+        sel.mask.x = parseInt($('prop-mask-x').value) || 0;
+        sel.mask.y = parseInt($('prop-mask-y').value) || 0;
+        sel.mask.w = parseInt($('prop-mask-w').value) || 100;
+        sel.mask.h = parseInt($('prop-mask-h').value) || 100;
+        renderCanvas();
+        saveHistory();
+      }
+    });
+  });
+
+  // Chatlog props
+  const chatChangeHandler = () => {
+    const sel = getSelectedLayer();
+    if (!sel || sel.type !== 'chatlog') return;
+    sel.chatFont = $('chat-font').value;
+    sel.chatFontSize = parseInt($('chat-font-size').value) || 13;
+    sel.chatLineHeight = parseFloat($('chat-line-height').value) || 1.6;
+    sel.chatBg = $('chat-bg-toggle').checked;
+    sel.chatBgColor = $('chat-bg-color').value;
+    sel.chatBgOpacity = parseInt($('chat-bg-opacity').value) / 100;
+    sel.chatStroke = $('chat-stroke-toggle').checked;
+    sel.chatPadding = parseInt($('chat-padding').value) || 12;
+    renderCanvas();
+  };
+  ['chat-font','chat-font-size','chat-line-height','chat-bg-toggle','chat-bg-color',
+   'chat-bg-opacity','chat-stroke-toggle','chat-padding'].forEach(id => {
+    $(id).addEventListener('input', chatChangeHandler);
+    $(id).addEventListener('change', () => { saveHistory(); chatChangeHandler(); });
+  });
+
+  // Shape props
+  const shapeChangeHandler = () => {
+    const sel = getSelectedLayer();
+    if (!sel || sel.type !== 'shape') return;
+    sel.shapeType = $('shape-type').value;
+    sel.fillColor = $('shape-fill').value;
+    sel.fillOpacity = parseInt($('shape-fill-opacity').value) / 100;
+    sel.borderColor = $('shape-border-color').value;
+    sel.borderWidth = parseInt($('shape-border-width').value) || 0;
+    sel.borderRadius = parseInt($('shape-radius').value) || 0;
+    renderCanvas();
+  };
+  ['shape-type','shape-fill','shape-fill-opacity','shape-border-color',
+   'shape-border-width','shape-radius'].forEach(id => {
+    $(id).addEventListener('input', shapeChangeHandler);
+    $(id).addEventListener('change', () => { saveHistory(); shapeChangeHandler(); });
+  });
+}
+</script>
+<script>
+/* ================================================================
+   CANVAS MOUSE INTERACTIONS
+   ================================================================ */
+function screenToCanvas(sx, sy) {
+  const rect = canvasArea.getBoundingClientRect();
+  const x = (sx - rect.left - State.viewport.x) / State.viewport.zoom;
+  const y = (sy - rect.top - State.viewport.y) / State.viewport.zoom;
+  return { x, y };
+}
+
+function updateViewport() {
+  canvasWrapper.style.transform = `translate(${State.viewport.x}px, ${State.viewport.y}px) scale(${State.viewport.zoom})`;
+  const pct = Math.round(State.viewport.zoom * 100);
+  $('zoom-indicator').textContent = pct + '%';
+  $('status-zoom').textContent = pct + '%';
+}
+
+function centerCanvas() {
+  const rect = canvasArea.getBoundingClientRect();
+  State.viewport.x = (rect.width - canvas.width * State.viewport.zoom) / 2;
+  State.viewport.y = (rect.height - canvas.height * State.viewport.zoom) / 2;
+  updateViewport();
+}
+
+function zoomTo(level, cx, cy) {
+  const rect = canvasArea.getBoundingClientRect();
+  const px = cx !== undefined ? cx : rect.width / 2;
+  const py = cy !== undefined ? cy : rect.height / 2;
+  const oldZoom = State.viewport.zoom;
+  State.viewport.zoom = clamp(level, 0.1, 10);
+  const ratio = State.viewport.zoom / oldZoom;
+  State.viewport.x = px - (px - State.viewport.x) * ratio;
+  State.viewport.y = py - (py - State.viewport.y) * ratio;
+  updateViewport();
+}
+
+/* ----------------------------------------------------------------
+   SNAP GUIDES
+   ---------------------------------------------------------------- */
+function findSnaps(layer) {
+  const guides = [];
+  const cx = layer.x + layer.width / 2;
+  const cy = layer.y + layer.height / 2;
+  const canvasCx = canvas.width / 2;
+  const canvasCy = canvas.height / 2;
+  const t = State.snapThreshold;
+
+  // Snap to canvas center
+  if (Math.abs(cx - canvasCx) < t) guides.push({ type: 'vertical', pos: canvasCx, delta: canvasCx - cx });
+  if (Math.abs(cy - canvasCy) < t) guides.push({ type: 'horizontal', pos: canvasCy, delta: canvasCy - cy });
+
+  // Snap to canvas edges
+  if (Math.abs(layer.x) < t) guides.push({ type: 'vertical', pos: 0, delta: -layer.x });
+  if (Math.abs(layer.y) < t) guides.push({ type: 'horizontal', pos: 0, delta: -layer.y });
+  if (Math.abs(layer.x + layer.width - canvas.width) < t)
+    guides.push({ type: 'vertical', pos: canvas.width, delta: canvas.width - layer.x - layer.width });
+  if (Math.abs(layer.y + layer.height - canvas.height) < t)
+    guides.push({ type: 'horizontal', pos: canvas.height, delta: canvas.height - layer.y - layer.height });
+
+  // Snap to other layers
+  for (const other of State.layers) {
+    if (other.id === layer.id || !other.visible) continue;
+    const ocx = other.x + other.width / 2;
+    const ocy = other.y + other.height / 2;
+    if (Math.abs(cx - ocx) < t) guides.push({ type: 'vertical', pos: ocx, delta: ocx - cx });
+    if (Math.abs(cy - ocy) < t) guides.push({ type: 'horizontal', pos: ocy, delta: ocy - cy });
+    if (Math.abs(layer.x - other.x) < t) guides.push({ type: 'vertical', pos: other.x, delta: other.x - layer.x });
+    if (Math.abs(layer.x - (other.x + other.width)) < t) guides.push({ type: 'vertical', pos: other.x + other.width, delta: other.x + other.width - layer.x });
+  }
+
+  return guides;
+}
+
+function drawSnapGuides(guides) {
+  const overlay = $('snap-overlay');
+  overlay.innerHTML = '';
+  for (const g of guides) {
+    const el = document.createElement('div');
+    el.className = 'snap-guide ' + g.type;
+    if (g.type === 'vertical') {
+      el.style.left = (g.pos * State.viewport.zoom + State.viewport.x) + 'px';
+    } else {
+      el.style.top = (g.pos * State.viewport.zoom + State.viewport.y) + 'px';
+    }
+    overlay.appendChild(el);
+  }
+  // Clear after 500ms
+  setTimeout(() => { overlay.innerHTML = ''; }, 500);
+}
+
+/* ----------------------------------------------------------------
+   MOUSE HANDLERS
+   ---------------------------------------------------------------- */
+let dragState = null;
+
+canvasArea.addEventListener('mousedown', (e) => {
+  if (e.button === 1 || (e.button === 0 && State.activeTool === 'hand')) {
+    // Pan
+    State.isPanning = true;
+    State.panStart = { x: e.clientX - State.viewport.x, y: e.clientY - State.viewport.y };
+    canvasArea.style.cursor = 'grabbing';
+    e.preventDefault();
+    return;
+  }
+
+  if (State.activeTool === 'zoom') {
+    const rect = canvasArea.getBoundingClientRect();
+    const cx = e.clientX - rect.left;
+    const cy = e.clientY - rect.top;
+    if (e.shiftKey) {
+      zoomTo(State.viewport.zoom / 1.3, cx, cy);
+    } else {
+      zoomTo(State.viewport.zoom * 1.3, cx, cy);
+    }
+    return;
+  }
+
+  const pos = screenToCanvas(e.clientX, e.clientY);
+  $('status-cursor').textContent = `${Math.round(pos.x)}, ${Math.round(pos.y)}`;
+
+  if (State.activeTool === 'text') {
+    // Create text layer at click position
+    saveHistory();
+    const layer = createLayer('text', { x: pos.x, y: pos.y, text: 'New Text' });
+    State.layers.push(layer);
+    State.selectedLayerId = layer.id;
+    State.activeTool = 'select';
+    setActiveTool('select');
+    renderLayerList();
+    renderCanvas();
+    updatePropertiesPanel();
+    saveHistory();
+    // Focus text input
+    setTimeout(() => { $('prop-text').focus(); $('prop-text').select(); }, 100);
+    return;
+  }
+
+  if (State.activeTool === 'shape') {
+    saveHistory();
+    const layer = createLayer('shape', {
+      x: pos.x, y: pos.y, width: 150, height: 100,
+      shapeType: $('shape-type')?.value || 'rect'
+    });
+    State.layers.push(layer);
+    State.selectedLayerId = layer.id;
+    renderLayerList();
+    renderCanvas();
+    updatePropertiesPanel();
+    saveHistory();
+    return;
+  }
+
+  if (State.activeTool === 'select' || State.activeTool === 'move') {
+    const sel = getSelectedLayer();
+
+    // Check resize handles first
+    if (sel) {
+      const handle = hitTestHandle(sel, pos.x, pos.y);
+      if (handle) {
+        dragState = {
+          type: 'resize', handle,
+          startX: pos.x, startY: pos.y,
+          origX: sel.x, origY: sel.y,
+          origW: sel.width, origH: sel.height
+        };
+        saveHistory();
+        return;
+      }
+    }
+
+    // Check layer hit
+    const hit = hitTestLayer(pos.x, pos.y);
+    if (hit) {
+      State.selectedLayerId = hit.id;
+      dragState = {
+        type: 'move',
+        startX: pos.x, startY: pos.y,
+        origX: hit.x, origY: hit.y
+      };
+      saveHistory();
+      renderLayerList();
+      renderCanvas();
+      updatePropertiesPanel();
+    } else {
+      State.selectedLayerId = null;
+      renderLayerList();
+      renderCanvas();
+      updatePropertiesPanel();
+    }
+  }
+
+  if (State.activeTool === 'crop') {
+    const sel = getSelectedLayer();
+    if (sel && sel.type === 'image') {
+      dragState = {
+        type: 'crop',
+        startX: pos.x, startY: pos.y
+      };
+    }
+  }
+});
+
+canvasArea.addEventListener('mousemove', (e) => {
+  const pos = screenToCanvas(e.clientX, e.clientY);
+  $('status-cursor').textContent = `${Math.round(pos.x)}, ${Math.round(pos.y)}`;
+
+  if (State.isPanning) {
+    State.viewport.x = e.clientX - State.panStart.x;
+    State.viewport.y = e.clientY - State.panStart.y;
+    updateViewport();
+    return;
+  }
+
+  if (!dragState) {
+    // Update cursor for handles
+    const sel = getSelectedLayer();
+    if (sel && State.activeTool === 'select') {
+      const handle = hitTestHandle(sel, pos.x, pos.y);
+      if (handle) {
+        const cursors = { tl:'nw-resize', tr:'ne-resize', bl:'sw-resize', br:'se-resize',
+                          tm:'n-resize', bm:'s-resize', ml:'w-resize', mr:'e-resize' };
+        canvasArea.style.cursor = cursors[handle] || 'default';
+        return;
+      }
+      const hit = hitTestLayer(pos.x, pos.y);
+      canvasArea.style.cursor = hit ? 'move' : 'default';
+    }
+    return;
+  }
+
+  const sel = getSelectedLayer();
+  if (!sel) return;
+
+  if (dragState.type === 'move') {
+    const dx = pos.x - dragState.startX;
+    const dy = pos.y - dragState.startY;
+    sel.x = dragState.origX + dx;
+    sel.y = dragState.origY + dy;
+
+    // Snap
+    const snaps = findSnaps(sel);
+    for (const s of snaps) {
+      if (s.type === 'vertical') sel.x += s.delta;
+      if (s.type === 'horizontal') sel.y += s.delta;
+    }
+    if (snaps.length) drawSnapGuides(snaps);
+
+    renderCanvas();
+    updatePropertiesPanel();
+  }
+
+  if (dragState.type === 'resize') {
+    const dx = pos.x - dragState.startX;
+    const dy = pos.y - dragState.startY;
+    const h = dragState.handle;
+    const minSize = 10;
+
+    if (h.includes('r')) sel.width = Math.max(minSize, dragState.origW + dx);
+    if (h.includes('l')) { sel.x = dragState.origX + dx; sel.width = Math.max(minSize, dragState.origW - dx); }
+    if (h.includes('b')) sel.height = Math.max(minSize, dragState.origH + dy);
+    if (h.includes('t')) { sel.y = dragState.origY + dy; sel.height = Math.max(minSize, dragState.origH - dy); }
+    if (h === 'mr' || h === 'ml') {} // Only horizontal
+    if (h === 'tm' || h === 'bm') {} // Only vertical
+
+    // Shift = maintain aspect ratio
+    if (e.shiftKey && (h === 'tl' || h === 'tr' || h === 'bl' || h === 'br')) {
+      const ratio = dragState.origW / dragState.origH;
+      sel.height = sel.width / ratio;
+    }
+
+    renderCanvas();
+    updatePropertiesPanel();
+  }
+});
+
+canvasArea.addEventListener('mouseup', () => {
+  if (State.isPanning) {
+    State.isPanning = false;
+    canvasArea.style.cursor = '';
+    return;
+  }
+  if (dragState) {
+    if (dragState.type === 'move' || dragState.type === 'resize') {
+      saveHistory();
+    }
+    dragState = null;
+  }
+});
+
+canvasArea.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const rect = canvasArea.getBoundingClientRect();
+  const cx = e.clientX - rect.left;
+  const cy = e.clientY - rect.top;
+  const delta = e.deltaY > 0 ? 0.9 : 1.1;
+  zoomTo(State.viewport.zoom * delta, cx, cy);
+}, { passive: false });
+
+// Double-click to edit text
+canvasArea.addEventListener('dblclick', (e) => {
+  const pos = screenToCanvas(e.clientX, e.clientY);
+  const hit = hitTestLayer(pos.x, pos.y);
+  if (hit && hit.type === 'text') {
+    State.selectedLayerId = hit.id;
+    updatePropertiesPanel();
+    $('prop-text').focus();
+    $('prop-text').select();
+  }
+  if (hit && hit.type === 'chatlog') {
+    State.selectedLayerId = hit.id;
+    openChatlogModal();
+    $('chatlog-input').value = hit.parsedTokens?.map(t => t.type === 'newline' ? '\n' : t.text).join('') || '';
+  }
+});
+
+/* ----------------------------------------------------------------
+   KEYBOARD SHORTCUTS
+   ---------------------------------------------------------------- */
+document.addEventListener('keydown', (e) => {
+  // Don't intercept input fields
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+    if (e.key === 'Escape') e.target.blur();
+    return;
+  }
+
+  const ctrl = e.ctrlKey || e.metaKey;
+
+  if (ctrl && e.key === 'z') { e.preventDefault(); undo(); }
+  if (ctrl && (e.key === 'y' || (e.shiftKey && e.key === 'z'))) { e.preventDefault(); redo(); }
+  if (ctrl && e.key === 'e') { e.preventDefault(); openExportModal(); }
+  if (ctrl && e.key === 'c') { e.preventDefault(); copyLayer(); }
+  if (ctrl && e.key === 'v') { e.preventDefault(); pasteLayer(); }
+
+  if (e.key === 'Delete' || e.key === 'Backspace') { deleteSelectedLayer(); }
+  if (e.key === 'v' || e.key === 'V') setActiveTool('select');
+  if (e.key === 'm' || e.key === 'M') setActiveTool('move');
+  if (e.key === 'h' || e.key === 'H') setActiveTool('hand');
+  if (e.key === 'z' || e.key === 'Z') { if (!ctrl) setActiveTool('zoom'); }
+  if (e.key === 't' || e.key === 'T') setActiveTool('text');
+  if (e.key === 'u' || e.key === 'U') setActiveTool('shape');
+  if (e.key === 'c' || e.key === 'C') { if (!ctrl) setActiveTool('crop'); }
+
+  // Arrow key nudge
+  const sel = getSelectedLayer();
+  if (sel && ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) {
+    e.preventDefault();
+    const step = e.shiftKey ? 10 : 1;
+    saveHistory();
+    if (e.key === 'ArrowUp') sel.y -= step;
+    if (e.key === 'ArrowDown') sel.y += step;
+    if (e.key === 'ArrowLeft') sel.x -= step;
+    if (e.key === 'ArrowRight') sel.x += step;
+    renderCanvas();
+    updatePropertiesPanel();
+    saveHistory();
+  }
+
+  // Escape deselect
+  if (e.key === 'Escape') {
+    State.selectedLayerId = null;
+    closeChatlogModal();
+    closeExportModal();
+    renderLayerList();
+    renderCanvas();
+    updatePropertiesPanel();
+  }
+
+  // 0 = fit to screen
+  if (e.key === '0' && ctrl) {
+    e.preventDefault();
+    State.viewport.zoom = 1;
+    centerCanvas();
+  }
+});
+
+function copyLayer() {
+  const sel = getSelectedLayer();
+  if (sel) State.clipboard = JSON.parse(JSON.stringify(sel));
+}
+
+function pasteLayer() {
+  if (!State.clipboard) return;
+  saveHistory();
+  const pasted = { ...State.clipboard, id: uid(), name: State.clipboard.name + ' copy' };
+  pasted.x += 20;
+  pasted.y += 20;
+  if (State.clipboard.type === 'image') {
+    const origLayer = State.layers.find(l => l.id === State.clipboard.id);
+    if (origLayer && origLayer.img) pasted.img = origLayer.img;
+  }
+  State.layers.push(pasted);
+  State.selectedLayerId = pasted.id;
+  State.clipboard = pasted;
+  renderLayerList();
+  renderCanvas();
+  updatePropertiesPanel();
+  saveHistory();
+}
+</script>
+<script>
+/* ================================================================
+   IMAGE IMPORT
+   ================================================================ */
+function importImages(files) {
+  for (const file of files) {
+    if (!file.type.startsWith('image/')) continue;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        saveHistory();
+        let w = img.naturalWidth;
+        let h = img.naturalHeight;
+        // Scale down if larger than canvas
+        const maxW = canvas.width * 0.8;
+        const maxH = canvas.height * 0.8;
+        if (w > maxW || h > maxH) {
+          const scale = Math.min(maxW / w, maxH / h);
+          w *= scale;
+          h *= scale;
+        }
+        const layer = createLayer('image', {
+          name: file.name.replace(/\.[^.]+$/, ''),
+          x: (canvas.width - w) / 2,
+          y: (canvas.height - h) / 2,
+          width: w, height: h,
+          img: img,
+          naturalWidth: img.naturalWidth,
+          naturalHeight: img.naturalHeight
+        });
+        State.layers.push(layer);
+        State.selectedLayerId = layer.id;
+        renderLayerList();
+        renderCanvas();
+        updatePropertiesPanel();
+        saveHistory();
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+}
+
+$('file-input').addEventListener('change', (e) => {
+  importImages(e.target.files);
+  e.target.value = '';
+});
+
+$('btn-import-image').addEventListener('click', () => {
+  $('file-input').click();
+});
+
+// Drag & drop on canvas
+canvasArea.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+canvasArea.addEventListener('drop', (e) => {
+  e.preventDefault();
+  if (e.dataTransfer.files.length) {
+    importImages(e.dataTransfer.files);
+  }
+});
+
+/* ================================================================
+   EXPORT ENGINE
+   ================================================================ */
+function openExportModal() {
+  $('export-modal').classList.add('visible');
+}
+function closeExportModal() {
+  $('export-modal').classList.remove('visible');
+}
+
+function doExport() {
+  const scale = parseInt($('export-dpi').value) || 1;
+  const bgMode = $('export-bg').value;
+  const trim = $('export-trim').checked;
+  const scope = $('export-scope').value;
+
+  const expCanvas = document.createElement('canvas');
+  expCanvas.width = canvas.width * scale;
+  expCanvas.height = canvas.height * scale;
+  const ectx = expCanvas.getContext('2d');
+  ectx.scale(scale, scale);
+
+  // Background
+  if (bgMode === 'white') {
+    ectx.fillStyle = '#ffffff';
+    ectx.fillRect(0, 0, canvas.width, canvas.height);
+  } else if (bgMode === 'canvas') {
+    ectx.fillStyle = '#ffffff';
+    ectx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  // transparent = no fill
+
+  // Draw layers
+  const layersToDraw = scope === 'selected' ?
+    State.layers.filter(l => l.id === State.selectedLayerId) : State.layers;
+
+  for (const layer of layersToDraw) {
+    if (!layer.visible) continue;
+    ectx.save();
+    ectx.globalAlpha = layer.opacity;
+    ectx.globalCompositeOperation = layer.blendMode || 'source-over';
+
+    const cx = layer.x + layer.width / 2;
+    const cy = layer.y + layer.height / 2;
+    ectx.translate(cx, cy);
+    if (layer.rotation) ectx.rotate(degToRad(layer.rotation));
+    ectx.scale(layer.flipH ? -1 : 1, layer.flipV ? -1 : 1);
+    ectx.translate(-cx, -cy);
+
+    // Reuse render functions with export context
+    const origCtx = ctx;
+    const origCanvas = canvas;
+    // Temporarily swap context
+    window._exportCtx = ectx;
+    switch (layer.type) {
+      case 'image': renderImageLayerTo(ectx, layer); break;
+      case 'text': renderTextLayerTo(ectx, layer); break;
+      case 'chatlog': renderChatlogLayerTo(ectx, layer); break;
+      case 'shape': renderShapeLayerTo(ectx, layer); break;
+    }
+    ectx.restore();
+  }
+
+  let resultCanvas = expCanvas;
+
+  // Auto-trim
+  if (trim && bgMode === 'transparent') {
+    resultCanvas = trimTransparent(expCanvas);
+  }
+
+  // Download
+  resultCanvas.toBlob((blob) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = getTimestampFilename() + '.png';
+    a.click();
+    URL.revokeObjectURL(url);
+  }, 'image/png');
+
+  closeExportModal();
+}
+
+// Export render helpers (render to arbitrary context)
+function renderImageLayerTo(c, layer) {
+  if (!layer.img || !layer.img.complete) return;
+  c.save();
+  if (layer.mask) {
+    c.beginPath();
+    c.rect(layer.x + layer.mask.x, layer.y + layer.mask.y, layer.mask.w, layer.mask.h);
+    c.clip();
+  }
+  c.drawImage(layer.img, layer.x, layer.y, layer.width, layer.height);
+  c.restore();
+}
+
+function renderTextLayerTo(c, layer) {
+  const style = `${layer.bold ? 'bold ' : ''}${layer.italic ? 'italic ' : ''}${layer.fontSize}px ${layer.font}`;
+  c.font = style;
+  c.textBaseline = 'top';
+  const lines = layer.text.split('\n');
+  const lineH = layer.fontSize * 1.3;
+
+  if (layer.bg) {
+    const maxW = lines.reduce((m, l) => Math.max(m, c.measureText(l).width), 0);
+    const totalH = lines.length * lineH;
+    c.fillStyle = hexToRgba(layer.bgColor, layer.bgOpacity);
+    c.fillRect(layer.x - 4, layer.y - 2, maxW + 8, totalH + 4);
+  }
+
+  lines.forEach((line, i) => {
+    const y = layer.y + i * lineH;
+    if (layer.pixelate) {
+      const offscreen = document.createElement('canvas');
+      const sc = 0.1;
+      const tw = c.measureText(line).width;
+      offscreen.width = Math.max(1, Math.ceil(tw * sc));
+      offscreen.height = Math.max(1, Math.ceil(lineH * sc));
+      const octx = offscreen.getContext('2d');
+      octx.scale(sc, sc);
+      octx.font = style;
+      octx.textBaseline = 'top';
+      octx.fillStyle = layer.color;
+      octx.fillText(line, 0, 0);
+      c.imageSmoothingEnabled = false;
+      c.drawImage(offscreen, layer.x, y, tw, lineH);
+      c.imageSmoothingEnabled = true;
+      return;
+    }
+    if (layer.shadow) {
+      c.save();
+      c.shadowColor = layer.shadowColor;
+      c.shadowBlur = layer.shadowBlur;
+      c.shadowOffsetX = 2; c.shadowOffsetY = 2;
+      c.fillStyle = layer.color;
+      c.fillText(line, layer.x, y);
+      c.restore();
+    }
+    if (layer.glow) {
+      c.save();
+      c.shadowColor = layer.glowColor;
+      c.shadowBlur = layer.glowRadius;
+      c.fillStyle = layer.color;
+      c.fillText(line, layer.x, y);
+      c.fillText(line, layer.x, y);
+      c.restore();
+    }
+    if (layer.stroke) {
+      c.strokeStyle = layer.strokeColor;
+      c.lineWidth = layer.strokeWidth;
+      c.lineJoin = 'round';
+      c.strokeText(line, layer.x, y);
+    }
+    c.save();
+    c.shadowColor = 'transparent';
+    c.shadowBlur = 0;
+    c.fillStyle = layer.color;
+    c.fillText(line, layer.x, y);
+    c.restore();
+    if (layer.underline) {
+      const tw = c.measureText(line).width;
+      c.strokeStyle = layer.color;
+      c.lineWidth = Math.max(1, layer.fontSize / 14);
+      c.beginPath();
+      c.moveTo(layer.x, y + lineH - 2);
+      c.lineTo(layer.x + tw, y + lineH - 2);
+      c.stroke();
+    }
+  });
+}
+
+function renderChatlogLayerTo(c, layer) {
+  const tokens = layer.parsedTokens;
+  if (!tokens || !tokens.length) return;
+  const pad = layer.chatPadding || 12;
+  const fontSize = layer.chatFontSize || 13;
+  const lineH = fontSize * (layer.chatLineHeight || 1.6);
+  const font = `${fontSize}px ${layer.chatFont || 'Consolas'}`;
+  c.font = font;
+
+  if (layer.chatBg) {
+    c.fillStyle = hexToRgba(layer.chatBgColor, layer.chatBgOpacity);
+    const r = 6;
+    const x = layer.x, y = layer.y, w = layer.width, h = layer.height;
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.lineTo(x + w - r, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + r);
+    c.lineTo(x + w, y + h - r);
+    c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    c.lineTo(x + r, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - r);
+    c.lineTo(x, y + r);
+    c.quadraticCurveTo(x, y, x + r, y);
+    c.fill();
+  }
+
+  let drawX = layer.x + pad, drawY = layer.y + pad;
+  c.textBaseline = 'top';
+  const maxW = layer.width - pad * 2;
+
+  for (const token of tokens) {
+    if (token.type === 'newline') { drawX = layer.x + pad; drawY += lineH; continue; }
+    c.font = token.bold ? `bold ${font}` : (token.italic ? `italic ${font}` : font);
+    const tw = c.measureText(token.text).width;
+    if (drawX + tw > layer.x + layer.width - pad && drawX > layer.x + pad) { drawX = layer.x + pad; drawY += lineH; }
+    if (layer.chatStroke || token.stroke) {
+      c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 0.5; c.lineJoin = 'round';
+      c.strokeText(token.text, drawX, drawY);
+    }
+    if (token.pixelate) {
+      const offscreen = document.createElement('canvas');
+      const sc = 0.08;
+      offscreen.width = Math.max(1, Math.ceil(tw * sc));
+      offscreen.height = Math.max(1, Math.ceil(lineH * sc));
+      const octx = offscreen.getContext('2d');
+      octx.scale(sc, sc); octx.font = c.font; octx.textBaseline = 'top';
+      octx.fillStyle = token.color || '#ffffff';
+      octx.fillText(token.text, 0, 0);
+      c.imageSmoothingEnabled = false;
+      c.drawImage(offscreen, drawX, drawY, tw, lineH);
+      c.imageSmoothingEnabled = true;
+    } else {
+      c.fillStyle = token.color || '#ffffff';
+      c.fillText(token.text, drawX, drawY);
+    }
+    drawX += tw;
+  }
+}
+
+function renderShapeLayerTo(c, layer) {
+  c.beginPath();
+  const r = layer.borderRadius || 0;
+  switch (layer.shapeType) {
+    case 'rect':
+      if (r > 0) {
+        const rr = Math.min(r, layer.width/2, layer.height/2);
+        c.moveTo(layer.x + rr, layer.y);
+        c.lineTo(layer.x + layer.width - rr, layer.y);
+        c.quadraticCurveTo(layer.x + layer.width, layer.y, layer.x + layer.width, layer.y + rr);
+        c.lineTo(layer.x + layer.width, layer.y + layer.height - rr);
+        c.quadraticCurveTo(layer.x + layer.width, layer.y + layer.height, layer.x + layer.width - rr, layer.y + layer.height);
+        c.lineTo(layer.x + rr, layer.y + layer.height);
+        c.quadraticCurveTo(layer.x, layer.y + layer.height, layer.x, layer.y + layer.height - rr);
+        c.lineTo(layer.x, layer.y + rr);
+        c.quadraticCurveTo(layer.x, layer.y, layer.x + rr, layer.y);
+      } else {
+        c.rect(layer.x, layer.y, layer.width, layer.height);
+      }
+      break;
+    case 'ellipse':
+      c.ellipse(layer.x + layer.width/2, layer.y + layer.height/2, layer.width/2, layer.height/2, 0, 0, Math.PI*2);
+      break;
+    case 'line':
+      c.moveTo(layer.x, layer.y);
+      c.lineTo(layer.x + layer.width, layer.y + layer.height);
+      break;
+  }
+  if (layer.shapeType !== 'line') {
+    c.fillStyle = hexToRgba(layer.fillColor, layer.fillOpacity);
+    c.fill();
+  }
+  if (layer.borderWidth > 0) {
+    c.strokeStyle = layer.borderColor; c.lineWidth = layer.borderWidth;
+    c.stroke();
+  }
+}
+
+function trimTransparent(cvs) {
+  const w = cvs.width, h = cvs.height;
+  const data = cvs.getContext('2d').getImageData(0, 0, w, h).data;
+  let top = h, left = w, right = 0, bottom = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (data[(y * w + x) * 4 + 3] > 0) {
+        if (y < top) top = y;
+        if (y > bottom) bottom = y;
+        if (x < left) left = x;
+        if (x > right) right = x;
+      }
+    }
+  }
+  if (right < left || bottom < top) return cvs; // Nothing visible
+  const trimW = right - left + 1;
+  const trimH = bottom - top + 1;
+  const trimmed = document.createElement('canvas');
+  trimmed.width = trimW;
+  trimmed.height = trimH;
+  trimmed.getContext('2d').drawImage(cvs, left, top, trimW, trimH, 0, 0, trimW, trimH);
+  return trimmed;
+}
+
+$('btn-export').addEventListener('click', openExportModal);
+$('btn-do-export').addEventListener('click', doExport);
+</script>
+<script>
+/* ================================================================
+   COLOR PALETTE INITIALIZATION
+   ================================================================ */
+function initColorPalette() {
+  const grid = $('color-palette-grid');
+  grid.innerHTML = '';
+  RP_COLORS.forEach((color, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'color-swatch' + (i === 0 ? ' active' : '');
+    btn.style.background = color.hex;
+    // Add dark border for light colors
+    if (['#ffffff', '#ffff06', '#ffec8b', '#c6c4c4'].includes(color.hex)) {
+      btn.style.border = '2px solid #555';
+    }
+    btn.dataset.tooltip = color.name;
+    btn.dataset.colorIndex = i;
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+      btn.classList.add('active');
+      State.activeColor = color;
+      $('active-color-preview').style.background = color.hex;
+      $('active-color-name').textContent = color.name;
+      $('active-color-hex').textContent = color.hex;
+    });
+    grid.appendChild(btn);
+  });
+
+  $('active-color-preview').style.background = RP_COLORS[0].hex;
+}
+
+/* Apply color to selected text layer */
+$('btn-color-to-selection').addEventListener('click', () => {
+  const sel = getSelectedLayer();
+  if (sel && sel.type === 'text') {
+    saveHistory();
+    sel.color = State.activeColor.hex;
+    renderCanvas();
+    saveHistory();
+  }
+});
+
+/* Apply color to layer (shape fill, text color, chatlog default) */
+$('btn-color-to-layer').addEventListener('click', () => {
+  const sel = getSelectedLayer();
+  if (!sel) return;
+  saveHistory();
+  if (sel.type === 'text') sel.color = State.activeColor.hex;
+  if (sel.type === 'shape') sel.fillColor = State.activeColor.hex;
+  if (sel.type === 'chatlog') {
+    // Apply to all tokens
+    if (sel.parsedTokens) sel.parsedTokens.forEach(t => { if (t.type !== 'newline') t.color = State.activeColor.hex; });
+  }
+  renderCanvas();
+  saveHistory();
+});
+
+/* ================================================================
+   TOOL SWITCHING
+   ================================================================ */
+function setActiveTool(tool) {
+  State.activeTool = tool;
+  document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tool === tool);
+  });
+  $('status-tool').textContent = tool.charAt(0).toUpperCase() + tool.slice(1);
+
+  // Cursor
+  const cursors = {
+    select: 'default', move: 'move', hand: 'grab',
+    zoom: 'zoom-in', text: 'text', shape: 'crosshair', crop: 'crosshair', chatlog: 'default'
+  };
+  canvasArea.style.cursor = cursors[tool] || 'default';
+
+  if (tool === 'chatlog') openChatlogModal();
+}
+
+document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
+  btn.addEventListener('click', () => setActiveTool(btn.dataset.tool));
+});
+
+/* ================================================================
+   PANEL TOGGLE
+   ================================================================ */
+document.querySelectorAll('.panel-header').forEach(header => {
+  header.addEventListener('click', () => {
+    const body = header.nextElementSibling;
+    if (!body) return;
+    header.classList.toggle('collapsed');
+    body.classList.toggle('collapsed');
+  });
+});
+
+/* ================================================================
+   SIDEBAR RESIZE
+   ================================================================ */
+function initSidebarResize(resizeId, sidebarId, direction) {
+  const resizer = $(resizeId);
+  const sidebar = $(sidebarId);
+  let startX, startW;
+
+  resizer.addEventListener('mousedown', (e) => {
+    startX = e.clientX;
+    startW = sidebar.offsetWidth;
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+    e.preventDefault();
+  });
+
+  function onMove(e) {
+    const dx = e.clientX - startX;
+    const newW = direction === 'left' ? startW + dx : startW - dx;
+    sidebar.style.width = Math.max(150, Math.min(500, newW)) + 'px';
+  }
+  function onUp() {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+  }
+}
+
+/* ================================================================
+   LAYER ACTIONS (BUTTONS)
+   ================================================================ */
+$('btn-add-layer').addEventListener('click', () => {
+  const menu = document.createElement('div');
+  menu.style.cssText = 'position:fixed; background:var(--bg-panel); border:1px solid var(--border-color); border-radius:var(--radius-md); box-shadow:var(--shadow-lg); z-index:10001; padding:4px; min-width:140px;';
+  const rect = $('btn-add-layer').getBoundingClientRect();
+  menu.style.left = rect.left + 'px';
+  menu.style.top = rect.bottom + 4 + 'px';
+
+  const options = [
+    { label: 'Text Layer', action: () => { saveHistory(); const l = createLayer('text', { x: 100, y: 100 }); State.layers.push(l); State.selectedLayerId = l.id; renderLayerList(); renderCanvas(); updatePropertiesPanel(); saveHistory(); }},
+    { label: 'Shape Layer', action: () => { saveHistory(); const l = createLayer('shape', { x: 100, y: 100 }); State.layers.push(l); State.selectedLayerId = l.id; renderLayerList(); renderCanvas(); updatePropertiesPanel(); saveHistory(); }},
+    { label: 'Image Layer', action: () => $('file-input').click() },
+    { label: 'Chatlog Layer', action: () => openChatlogModal() }
+  ];
+
+  options.forEach(opt => {
+    const item = document.createElement('div');
+    item.className = 'context-menu-item';
+    item.textContent = opt.label;
+    item.addEventListener('click', () => { opt.action(); document.body.removeChild(menu); });
+    menu.appendChild(item);
+  });
+
+  document.body.appendChild(menu);
+  const close = (e) => { if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener('click', close); }};
+  setTimeout(() => document.addEventListener('click', close), 0);
+});
+
+$('btn-dup-layer').addEventListener('click', duplicateSelectedLayer);
+$('btn-del-layer').addEventListener('click', deleteSelectedLayer);
+$('btn-undo').addEventListener('click', undo);
+$('btn-redo').addEventListener('click', redo);
+
+/* ================================================================
+   CHATLOG MODAL BUTTONS
+   ================================================================ */
+$('btn-parse').addEventListener('click', parseChatlogPreview);
+$('btn-add-chatlog-layer').addEventListener('click', addChatlogAsLayer);
+$('btn-reset-rules').addEventListener('click', () => {
+  ParserRules.rules = ParserRules.getDefaults();
+  ParserRules.renderRuleList();
+});
+
+/* ================================================================
+   CONTEXT MENU
+   ================================================================ */
+canvasArea.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  const pos = screenToCanvas(e.clientX, e.clientY);
+  const hit = hitTestLayer(pos.x, pos.y);
+  if (hit) {
+    State.selectedLayerId = hit.id;
+    renderLayerList();
+    renderCanvas();
+    updatePropertiesPanel();
+  }
+
+  const menu = $('context-menu');
+  menu.innerHTML = '';
+
+  const items = [
+    { label: 'Duplicate Layer', shortcut: 'Ctrl+C', action: duplicateSelectedLayer, disabled: !getSelectedLayer() },
+    { label: 'Delete Layer', shortcut: 'Del', action: deleteSelectedLayer, disabled: !getSelectedLayer() },
+    null, // divider
+    { label: 'Bring to Front', action: () => { const s = getSelectedLayer(); if(s){ saveHistory(); State.layers = State.layers.filter(l=>l.id!==s.id); State.layers.push(s); renderLayerList(); renderCanvas(); saveHistory(); } }, disabled: !getSelectedLayer() },
+    { label: 'Send to Back', action: () => { const s = getSelectedLayer(); if(s){ saveHistory(); State.layers = State.layers.filter(l=>l.id!==s.id); State.layers.unshift(s); renderLayerList(); renderCanvas(); saveHistory(); } }, disabled: !getSelectedLayer() },
+    null,
+    { label: 'Fit to Canvas', action: () => { State.viewport.zoom = 1; centerCanvas(); } },
+    { label: 'Export...', shortcut: 'Ctrl+E', action: openExportModal }
+  ];
+
+  items.forEach(item => {
+    if (!item) {
+      const d = document.createElement('div');
+      d.className = 'context-menu-divider';
+      menu.appendChild(d);
+      return;
+    }
+    const el = document.createElement('div');
+    el.className = 'context-menu-item' + (item.disabled ? ' disabled' : '');
+    el.innerHTML = `<span>${item.label}</span>${item.shortcut ? '<span class="shortcut">' + item.shortcut + '</span>' : ''}`;
+    el.addEventListener('click', () => { item.action(); menu.classList.remove('visible'); });
+    menu.appendChild(el);
+  });
+
+  menu.style.left = e.clientX + 'px';
+  menu.style.top = e.clientY + 'px';
+  menu.classList.add('visible');
+});
+
+document.addEventListener('click', (e) => {
+  if (!$('context-menu').contains(e.target)) {
+    $('context-menu').classList.remove('visible');
+  }
+});
+
+/* ================================================================
+   NEW CANVAS
+   ================================================================ */
+function setNewCanvasPreset(w, h) {
+  $('new-canvas-w').value = w;
+  $('new-canvas-h').value = h;
+}
+
+$('btn-create-canvas').addEventListener('click', () => {
+  const w = parseInt($('new-canvas-w').value) || 1280;
+  const h = parseInt($('new-canvas-h').value) || 720;
+  canvas.width = w;
+  canvas.height = h;
+  State.canvas.width = w;
+  State.canvas.height = h;
+  State.layers = [];
+  State.selectedLayerId = null;
+  State.history = [];
+  State.historyIndex = -1;
+  $('status-canvas').textContent = `${w} x ${h}`;
+  $('new-canvas-modal').classList.remove('visible');
+  centerCanvas();
+  renderLayerList();
+  renderCanvas();
+  updatePropertiesPanel();
+  saveHistory();
+});
+
+/* ================================================================
+   INITIALIZATION
+   ================================================================ */
+function init() {
+  initColorPalette();
+  ParserRules.init();
+  initSidebarResize('left-resize', 'left-sidebar', 'left');
+  initSidebarResize('right-resize', 'right-sidebar', 'right');
+  bindPropertyInputs();
+
+  // Center canvas
+  centerCanvas();
+
+  // Initial history snapshot
+  saveHistory();
+
+  // Render
+  renderLayerList();
+  renderCanvas();
+  updatePropertiesPanel();
+
+  $('status-canvas').textContent = `${canvas.width} x ${canvas.height}`;
+
+  console.log('%c RP Studio v1.0 ', 'background:#6c63ff; color:#fff; font-size:14px; padding:4px 8px; border-radius:4px;', 'Loaded successfully');
+}
+
+// Run on load
+window.addEventListener('DOMContentLoaded', init);
+if (document.readyState !== 'loading') init();
+</script>
+</body>
+</html>
